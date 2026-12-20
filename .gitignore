@@ -1,0 +1,26 @@
+# Rust (backend)
+backend/target/
+
+# Node (frontend)
+node_modules/
+frontend/dist/
+frontend/.output/
+frontend/.tanstack/
+frontend/*.tsbuildinfo
+
+# Secretos y datos locales — nunca al repo
+.env
+.env.*
+!.env.example
+.local-dev/
+*.db
+*.db-shm
+*.db-wal
+uploads/
+backend/uploads/
+
+# Python
+__pycache__/
+
+# Sistema
+.DS_Store

@@ -11,18 +11,25 @@ use hmac::{Hmac, Mac};
 use pbkdf2::pbkdf2_hmac;
 use serde::{Deserialize, Serialize};
 use sha2::Sha256;
-use sqlx::{sqlite::SqlitePoolOptions, FromRow, Row, SqlitePool};
-use std::{collections::HashMap, env, net::SocketAddr, path::PathBuf, sync::{Arc, Mutex}};
+use sqlx::{sqlite::{SqliteConnectOptions, SqlitePoolOptions}, FromRow, Row, SqlitePool};
+use std::{collections::HashMap, env, net::SocketAddr, path::PathBuf, sync::{Arc, Mutex}, time::Duration};
 use subtle::ConstantTimeEq;
 use tower::ServiceBuilder;
-use tower_http::{cors::{Any, CorsLayer}, services::ServeDir, set_header::SetResponseHeaderLayer, trace::TraceLayer};
+use tower_http::{compression::CompressionLayer, cors::{Any, CorsLayer}, services::ServeDir, set_header::SetResponseHeaderLayer, trace::TraceLayer};
 use uuid::Uuid;
+
+mod imagen;
 
 type HmacSha256 = Hmac<Sha256>;
 const MAX_UPLOAD: usize = 5 * 1024 * 1024;
 
 #[derive(Clone)]
-struct AppState { db: SqlitePool, uploads: PathBuf, admin_hash: String, signing_key: String, throttle: LoginThrottle }
+struct AppState { db: SqlitePool, uploads: PathBuf, admin_hash: String, signing_key: String, throttle: LoginThrottle, reproceso: Arc<Mutex<Reproceso>> }
+
+/// Progreso del reproceso de fotos antiguas a WebP. `en_curso` evita lanzar dos
+/// pasadas a la vez; los contadores alimentan el GET de estado que sondea el panel.
+#[derive(Default)]
+struct Reproceso { en_curso: bool, procesadas: u64, convertidas: u64, omitidas: u64, bytes_antes: u64, bytes_despues: u64 }
 
 /// Frena la fuerza bruta contra `/api/auth/login`. Antes no habia limite: se podia probar
 /// contraseñas indefinidamente desde cualquier IP. Solo cuenta los intentos FALLIDOS y se
@@ -104,7 +111,8 @@ struct VariantView { id: String, size: String, color: String, sku: Option<String
 /// de "precio propio" al editar; sin esto, reabrir el editor borraria el override.
 #[serde(rename = "priceOverride")] price_override: Option<f64>, #[serde(rename = "stockQuantity")] stock_quantity: i64, #[serde(rename = "isActive")] is_active: bool }
 #[derive(Serialize)]
-struct ImageView { id: String, url: String, #[serde(rename = "contentType")] content_type: String, #[serde(rename = "sizeBytes")] size_bytes: i64, #[serde(rename = "sortOrder")] sort_order: i64, #[serde(rename = "altText")] alt_text: String, #[serde(rename = "variantId")] variant_id: Option<String> }
+struct ImageView { id: String, url: String, /// Miniatura para tarjetas/carrito/premium; `null` (se omite) en fotos subidas antes de guardar miniatura.
+#[serde(rename = "thumbUrl", skip_serializing_if = "Option::is_none")] thumb_url: Option<String>, #[serde(rename = "contentType")] content_type: String, #[serde(rename = "sizeBytes")] size_bytes: i64, #[serde(rename = "sortOrder")] sort_order: i64, #[serde(rename = "altText")] alt_text: String, #[serde(rename = "variantId")] variant_id: Option<String> }
 
 /// Fila tal cual sale de SQLite: los campos compuestos vienen como texto JSON y se parsean
 /// al construir la vista. Asi la base no necesita tablas hijas para tres listas cortas.
@@ -163,8 +171,15 @@ async fn product_views(state: &AppState, products: Vec<ProductRow>, base: &str) 
     for id in &ids { consulta_imagenes = consulta_imagenes.bind(id); }
     let mut imagenes: HashMap<String, Vec<ImageView>> = HashMap::new();
     for fila in consulta_imagenes.fetch_all(&state.db).await? {
+        // Miniatura solo si se genero al subir (las fotos anteriores no la tienen y la
+        // tienda usa la principal). Se mira en disco: sin columna nueva en la DB.
+        let clave_thumb = clave_miniatura(&fila.blob_key);
+        let thumb_url = match tokio::fs::try_exists(state.uploads.join(&clave_thumb)).await {
+            Ok(true) => Some(url_imagen(base, &clave_thumb)),
+            _ => None,
+        };
         imagenes.entry(fila.product_id.clone()).or_default().push(ImageView {
-            id: fila.id, url: format!("{base}/uploads/{}", fila.blob_key), content_type: fila.content_type,
+            id: fila.id, url: url_imagen(base, &fila.blob_key), thumb_url, content_type: fila.content_type,
             size_bytes: fila.size_bytes, sort_order: fila.sort_order, alt_text: fila.alt_text, variant_id: fila.variant_id });
     }
 
@@ -232,7 +247,10 @@ fn is_admin(state: &AppState, headers: &HeaderMap) -> bool {
 }
 
 async fn health(State(state): State<AppState>) -> impl IntoResponse {
-    match sqlx::query("SELECT 1").execute(&state.db).await { Ok(_) => (StatusCode::OK, Json(serde_json::json!({"status":"ok","database":"sqlite"}))), Err(_) => (StatusCode::SERVICE_UNAVAILABLE, Json(serde_json::json!({"status":"unavailable"}))) }
+    match sqlx::query("SELECT 1").execute(&state.db).await {
+        Ok(_) => (StatusCode::OK, Json(serde_json::json!({"status":"ok","database":"sqlite"}))),
+        Err(_) => (StatusCode::SERVICE_UNAVAILABLE, Json(serde_json::json!({"status":"unavailable"}))),
+    }
 }
 async fn login(State(state): State<AppState>, ConnectInfo(client): ConnectInfo<SocketAddr>, Json(req): Json<LoginRequest>) -> impl IntoResponse {
     let key = client.ip().to_string();
@@ -453,6 +471,23 @@ fn image_dimensions(bytes: &[u8]) -> Option<(u32, u32)> {
     None
 }
 
+/// Validaciones comunes a toda subida de imagen (fotos de producto y fondos de sesion):
+/// que haya fichero, que no pase del peso maximo, que los bytes sean imagen de verdad
+/// (el tipo se decide por los bytes, no por lo que declara el navegador) y que no exceda
+/// las dimensiones admitidas. Devuelve el tipo de contenido detectado; la optimizacion
+/// al guardar es cosa de `imagen::preparar` y se aplica justo antes de escribir el fichero.
+fn validar_imagen(bytes: &[u8]) -> Result<&'static str, (StatusCode, Json<ErrorBody>)> {
+    if bytes.is_empty() { return Err(bad("No se recibio ningun fichero. El campo debe llamarse \"file\".")) }
+    if bytes.len() > MAX_UPLOAD { return Err((StatusCode::PAYLOAD_TOO_LARGE, Json(ErrorBody { request: format!("La imagen supera el limite de {} MB.", MAX_UPLOAD / 1024 / 1024) }))) }
+    let content_type = sniff_image(bytes).ok_or_else(|| bad("El fichero no es una imagen JPG, PNG o WebP valida."))?;
+    if let Some((width, height)) = image_dimensions(bytes) {
+        if width > MAX_SIDE || height > MAX_SIDE || u64::from(width) * u64::from(height) > MAX_PIXELS {
+            return Err(bad(&format!("La imagen es de {}x{} px. El maximo son {} px de lado y {} megapixeles. Bajala de tamano antes de subirla.", width, height, MAX_SIDE, MAX_PIXELS / 1_000_000)));
+        }
+    }
+    Ok(content_type)
+}
+
 /// Traduce un fallo de multipart a una respuesta util. Antes todo acababa en un 400
 /// "Could not read image", incluso cuando lo que habia pasado era que la foto era demasiado grande:
 /// el cliente recibia un motivo equivocado y no tenia forma de saber que corregir.
@@ -469,7 +504,7 @@ impl SessionRow {
     /// La base de datos guarda la clave del fichero en /uploads; al cliente se le entrega
     /// la URL completa (con el esquema publico) como con las fotos de producto.
     fn con_url_de_fondo(self, base: &str) -> Self {
-        SessionRow { background_image: self.background_image.map(|key| format!("{base}/uploads/{key}")), ..self }
+        SessionRow { background_image: self.background_image.map(|key| url_imagen(base, &key)), ..self }
     }
 }
 
@@ -477,6 +512,21 @@ impl SessionRow {
 /// decidir entre http (local) y https (produccion) en las URLs de /uploads.
 fn url_publica(headers: &HeaderMap) -> String {
     format!("{}://{}", env_or("PUBLIC_SCHEME", "http"), headers.get("host").and_then(|v| v.to_str().ok()).unwrap_or("localhost"))
+}
+
+/// URL publica de una fotografia guardada en el almacenamiento local del servicio.
+fn url_imagen(base: &str, clave: &str) -> String {
+    format!("{base}/uploads/{clave}")
+}
+
+/// Clave de la miniatura de una foto: mismo nombre con `_thumb` antes de la extension
+/// (`<uuid>.jpg` -> `<uuid>_thumb.jpg`). La extension es la misma porque la miniatura
+/// se genera desde la foto principal ya optimizada, que conserva su tipo.
+fn clave_miniatura(blob_key: &str) -> String {
+    match blob_key.rsplit_once('.') {
+        Some((stem, extension)) => format!("{stem}_thumb.{extension}"),
+        None => format!("{blob_key}_thumb"),
+    }
 }
 
 #[derive(Deserialize)]
@@ -548,14 +598,7 @@ async fn subir_fondo_sesion(State(state): State<AppState>, headers: HeaderMap, P
             bytes = field.bytes().await.map_err(|e| multipart_error(&e))?.to_vec();
         }
     }
-    if bytes.is_empty() { return Err(bad("No se recibio ningun fichero. El campo debe llamarse \"file\".")) }
-    if bytes.len() > MAX_UPLOAD { return Err((StatusCode::PAYLOAD_TOO_LARGE, Json(ErrorBody { request: format!("La imagen supera el limite de {} MB.", MAX_UPLOAD / 1024 / 1024) }))) }
-    let Some(content_type) = sniff_image(&bytes) else { return Err(bad("El fichero no es una imagen JPG, PNG o WebP valida.")) };
-    if let Some((width, height)) = image_dimensions(&bytes) {
-        if width > MAX_SIDE || height > MAX_SIDE || u64::from(width) * u64::from(height) > MAX_PIXELS {
-            return Err(bad(&format!("La imagen es de {}x{} px. El maximo son {} px de lado y {} megapixeles. Bajala de tamano antes de subirla.", width, height, MAX_SIDE, MAX_PIXELS / 1_000_000)));
-        }
-    }
+    let content_type = validar_imagen(&bytes)?;
     // Existencia + fondo actual en una sola lectura: distinguimos "la sesion no existe" (404)
     // de "existe pero aun no tiene foto" (sigue, sin nada que borrar).
     let fila_fondo = sqlx::query("SELECT background_image FROM catalog_sessions WHERE id = ?").bind(&id)
@@ -564,7 +607,9 @@ async fn subir_fondo_sesion(State(state): State<AppState>, headers: HeaderMap, P
         return Err((StatusCode::NOT_FOUND, Json(ErrorBody { request: "La sesion no existe o la lista del panel esta desactualizada. Refresca la pagina (F5) e intentalo de nuevo.".into() })));
     };
     let vieja = row_fondo.get::<Option<String>, _>("background_image");
-    let extension = match content_type { "image/jpeg" => "jpg", "image/png" => "png", _ => "webp" };
+    // Se guarda ya optimizada (reducida/recomprimida): es lo que luego sirve cada visita.
+    let foto = imagen::preparar(bytes, content_type).await;
+    let (bytes, extension) = (foto.bytes, foto.extension);
     let key = format!("{}.{extension}", Uuid::new_v4());
     tokio::fs::create_dir_all(&state.uploads).await.map_err(|_| bad("Could not store image"))?;
     tokio::fs::write(state.uploads.join(&key), bytes).await.map_err(|_| bad("Could not store image"))?;
@@ -577,7 +622,7 @@ async fn subir_fondo_sesion(State(state): State<AppState>, headers: HeaderMap, P
     }
     if let Some(clave_vieja) = vieja { let _ = tokio::fs::remove_file(state.uploads.join(clave_vieja)).await; }
     let base = url_publica(&headers);
-    Ok((StatusCode::CREATED, Json(serde_json::json!({ "backgroundImage": format!("{base}/uploads/{key}") }))).into_response())
+    Ok((StatusCode::CREATED, Json(serde_json::json!({ "backgroundImage": url_imagen(&base, &key) }))).into_response())
 }
 
 /// Quita la foto de fondo de una sesion (el boton vuelve al estilo liso) y borra su fichero.
@@ -608,7 +653,7 @@ async fn set_product_session(State(state): State<AppState>, headers: HeaderMap, 
 }
 
 async fn admin_products(State(state): State<AppState>, headers: HeaderMap) -> Result<impl IntoResponse, StatusCode> { if !is_admin(&state, &headers) { return Ok(StatusCode::UNAUTHORIZED.into_response()) } let products = sqlx::query_as::<_, ProductRow>("SELECT id, slug, name, description, base_price_cents, published, is_premium, premium_rank, created_at, updated_at FROM products ORDER BY created_at DESC").fetch_all(&state.db).await.map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?; let base = format!("{}://{}", env_or("PUBLIC_SCHEME", "http"), headers.get("host").and_then(|v| v.to_str().ok()).unwrap_or("localhost")); let mut result = Vec::new(); for p in products { result.push(product_view(&state,p,&base).await.map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?); } Ok(Json(result).into_response()) }
-async fn create_product(State(state): State<AppState>, headers: HeaderMap, Json(req): Json<ProductInput>) -> Result<impl IntoResponse, (StatusCode, Json<ErrorBody>)> { if !is_admin(&state,&headers) { return Ok(StatusCode::UNAUTHORIZED.into_response()) } if req.name.trim().is_empty() || req.base_price < 0.0 { return Err(bad("Name and a non-negative price are required.")); } let id=Uuid::new_v4().to_string(); let timestamp=now(); if let Some(p) = &req.premium { validar_premium(p)?; } let base_slug=req.slug.as_deref().map(slugify).filter(|s|!s.is_empty()).unwrap_or_else(||slugify(&req.name)); let mut tx = state.db.begin().await.map_err(|e| { tracing::error!(error = %e, "operacion fallida"); bad("Database error") })?; let slug=slug_unico(&mut *tx, &base_slug).await.map_err(|e| { tracing::error!(error = %e, "operacion fallida"); bad("Database error") })?; sqlx::query("INSERT INTO products (id,slug,name,description,base_price_cents,published,is_premium,premium_rank,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)").bind(&id).bind(&slug).bind(req.name.trim()).bind(req.description.unwrap_or_default().trim()).bind(to_cents(req.base_price)).bind(req.published).bind(req.is_premium).bind(req.premium_rank).bind(&timestamp).bind(&timestamp).execute(&mut *tx).await.map_err(|e| if is_unique(&e) { conflict(format!("Ya existe un producto con el nombre \"{}\" (identificador \"{}\"). Usa otro nombre o indica un identificador distinto.", req.name.trim(), slug)) } else { tracing::error!(error = %e, "no se pudo crear el producto"); bad("Could not create product") })?; if let Some(p) = &req.premium { guardar_premium(&mut *tx, &id, p).await.map_err(|e| { tracing::error!(error = %e, "no se pudo guardar la ficha premium"); bad("Could not save the premium sheet") })?; } tx.commit().await.map_err(|e| { tracing::error!(error = %e, "operacion fallida"); bad("Database error") })?; Ok((StatusCode::CREATED, Json(serde_json::json!({"id":id,"slug":slug,"name":req.name,"basePrice":from_cents(to_cents(req.base_price)),"published":req.published,"isPremium":req.is_premium,"premiumRank":req.premium_rank,"createdAt":timestamp,"updatedAt":timestamp,"variants":[],"images":[]}))).into_response()) }
+async fn create_product(State(state): State<AppState>, headers: HeaderMap, Json(req): Json<ProductInput>) -> Result<impl IntoResponse, (StatusCode, Json<ErrorBody>)> { if !is_admin(&state,&headers) { return Ok(StatusCode::UNAUTHORIZED.into_response()) } if req.name.trim().is_empty() || req.base_price < 0.0 { return Err(bad("Name and a non-negative price are required.")); } let id=Uuid::new_v4().to_string(); let timestamp=now(); if let Some(p) = &req.premium { validar_premium(p)?; } let base_slug=req.slug.as_deref().map(slugify).filter(|s|!s.is_empty()).unwrap_or_else(||slugify(&req.name)); let mut tx = state.db.begin().await.map_err(|e| { tracing::error!(error = %e, "operacion fallida"); bad("Database error") })?; let slug=slug_unico(&mut *tx, &base_slug).await.map_err(|e| { tracing::error!(error = %e, "operacion fallida"); bad("Database error") })?; sqlx::query("INSERT INTO products (id,slug,name,description,base_price_cents,published,is_premium,premium_rank,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)").bind(&id).bind(&slug).bind(req.name.trim()).bind(req.description.unwrap_or_default().trim()).bind(to_cents(req.base_price)).bind(req.published).bind(req.is_premium).bind(req.premium_rank).bind(&timestamp).bind(&timestamp).execute(&mut *tx).await.map_err(|e| if is_unique(&e) { conflict(format!("El identificador \"{}\" ya está en uso. Cambia el identificador; el nombre puede repetirse.", slug)) } else { tracing::error!(error = %e, "no se pudo crear el producto"); let detalle = match &e { sqlx::Error::Database(db) => db.message().to_string(), _ => e.to_string() }; bad(&format!("No se pudo crear el producto: {detalle}")) })?; if let Some(p) = &req.premium { guardar_premium(&mut *tx, &id, p).await.map_err(|e| { tracing::error!(error = %e, "no se pudo guardar la ficha premium"); bad("Could not save the premium sheet") })?; } tx.commit().await.map_err(|e| { tracing::error!(error = %e, "operacion fallida"); bad("Database error") })?; Ok((StatusCode::CREATED, Json(serde_json::json!({"id":id,"slug":slug,"name":req.name,"basePrice":from_cents(to_cents(req.base_price)),"published":req.published,"isPremium":req.is_premium,"premiumRank":req.premium_rank,"createdAt":timestamp,"updatedAt":timestamp,"variants":[],"images":[]}))).into_response()) }
 async fn update_product(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Json(req): Json<ProductInput>) -> Result<impl IntoResponse, (StatusCode, Json<ErrorBody>)> { if !is_admin(&state,&headers) { return Ok(StatusCode::UNAUTHORIZED.into_response()) } if req.name.trim().is_empty() || req.base_price < 0.0 { return Err(bad("Name and a non-negative price are required.")); } if let Some(p) = &req.premium { validar_premium(p)?; } let mut tx = state.db.begin().await.map_err(|e| { tracing::error!(error = %e, "operacion fallida"); bad("Database error") })?; let result=sqlx::query("UPDATE products SET slug=COALESCE(NULLIF(?,''),slug),name=?,description=?,base_price_cents=?,published=?,is_premium=?,premium_rank=?,updated_at=? WHERE id=?").bind(req.slug.as_deref().map(slugify).unwrap_or_default()).bind(req.name.trim()).bind(req.description.unwrap_or_default().trim()).bind(to_cents(req.base_price)).bind(req.published).bind(req.is_premium).bind(req.premium_rank).bind(now()).bind(&id).execute(&mut *tx).await.map_err(|e| { tracing::error!(error = %e, "operacion fallida"); bad("Could not update product") })?; if result.rows_affected()==0 { return Ok(StatusCode::NOT_FOUND.into_response()) } if let Some(p) = &req.premium { guardar_premium(&mut *tx, &id, p).await.map_err(|e| { tracing::error!(error = %e, "no se pudo guardar la ficha premium"); bad("Could not save the premium sheet") })?; } tx.commit().await.map_err(|e| { tracing::error!(error = %e, "operacion fallida"); bad("Database error") })?; Ok(StatusCode::NO_CONTENT.into_response()) }
 async fn delete_product(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Result<StatusCode, StatusCode> { if !is_admin(&state,&headers) { return Ok(StatusCode::UNAUTHORIZED) } let result=sqlx::query("DELETE FROM products WHERE id=?").bind(id).execute(&state.db).await.map_err(|_|StatusCode::INTERNAL_SERVER_ERROR)?; Ok(if result.rows_affected()==0 {StatusCode::NOT_FOUND} else {StatusCode::NO_CONTENT}) }
 async fn save_variant(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Json(req): Json<VariantInput>) -> Result<impl IntoResponse, (StatusCode, Json<ErrorBody>)> { if !is_admin(&state,&headers) { return Ok(StatusCode::UNAUTHORIZED.into_response()) } // El panel puede quedar apuntando a un producto que ya no existe (se borro en otra sesion o
@@ -630,24 +675,31 @@ async fn upload_image(State(state): State<AppState>, headers: HeaderMap, Path(id
             if !value.is_empty() { variant_id = Some(value); }
         }
     }
-    if bytes.is_empty() { return Err(bad("No se recibio ningun fichero. El campo debe llamarse \"file\".")) }
+    let content_type = validar_imagen(&bytes)?;
     if let Some(selected_variant) = &variant_id {
         let belongs = sqlx::query("SELECT 1 FROM product_variants WHERE id = ? AND product_id = ?").bind(selected_variant).bind(&id).fetch_optional(&state.db).await.map_err(|_| bad("No se pudo comprobar la variante."))?.is_some();
         if !belongs { return Err(bad("La variante seleccionada no pertenece a este producto.")); }
     }
-    if bytes.len()>MAX_UPLOAD { return Err((StatusCode::PAYLOAD_TOO_LARGE, Json(ErrorBody { request: format!("La imagen supera el limite de {} MB.", MAX_UPLOAD / 1024 / 1024) }))) }
-    // El tipo se decide por los bytes, no por lo que declara el navegador.
-    let Some(content_type)=sniff_image(&bytes) else { return Err(bad("El fichero no es una imagen JPG, PNG o WebP valida.")) };
-    if let Some((width,height))=image_dimensions(&bytes) {
-        if width > MAX_SIDE || height > MAX_SIDE || u64::from(width) * u64::from(height) > MAX_PIXELS {
-            return Err(bad(&format!("La imagen es de {}x{} px. El maximo son {} px de lado y {} megapixeles. Bajala de tamano antes de subirla.", width, height, MAX_SIDE, MAX_PIXELS / 1_000_000)));
-        }
-    }
-    let extension=match content_type { "image/jpeg"=>"jpg", "image/png"=>"png", _=>"webp" };
+    // Se guarda ya optimizada (reducida/recomprimida), con su miniatura para tarjetas:
+    // la ficha y el zoom usan la principal (1200 px), el catalogo la miniatura (600 px).
+    let (foto, miniatura) = imagen::preparar_con_miniatura(bytes, content_type).await;
+    let (bytes, content_type, extension) = (foto.bytes, foto.content_type, foto.extension);
     let size_bytes=bytes.len() as i64;
     let key=format!("{}.{extension}",Uuid::new_v4());
     tokio::fs::create_dir_all(&state.uploads).await.map_err(|e| { tracing::error!(error = %e, "operacion fallida"); bad("Could not store image") })?;
     tokio::fs::write(state.uploads.join(&key),bytes).await.map_err(|e| { tracing::error!(error = %e, "operacion fallida"); bad("Could not store image") })?;
+    // La miniatura es un derivado: si no se puede escribir, la foto se guarda igual y
+    // las tarjetas usaran la principal (la API solo anuncia thumbUrl si el fichero existe).
+    let thumb_key = match miniatura {
+        Some(mini) => {
+            let clave_thumb = clave_miniatura(&key);
+            match tokio::fs::write(state.uploads.join(&clave_thumb), mini.bytes).await {
+                Ok(()) => Some(clave_thumb),
+                Err(e) => { tracing::error!(error = %e, "no se pudo guardar la miniatura"); None }
+            }
+        }
+        None => None,
+    };
     let image_id=Uuid::new_v4().to_string();
     // sort_order = numero de fotos que ya tiene el producto, para que la ultima subida quede al final
     // y no compitan todas por el mismo sitio.
@@ -656,7 +708,7 @@ async fn upload_image(State(state): State<AppState>, headers: HeaderMap, Path(id
     sqlx::query("INSERT INTO product_images (id,product_id,blob_key,content_type,size_bytes,sort_order,alt_text,variant_id) VALUES (?,?,?,?,?,?,?,?)")
         .bind(&image_id).bind(&id).bind(&key).bind(content_type).bind(size_bytes).bind(siguiente).bind(alt).bind(&variant_id)
         .execute(&state.db).await.map_err(|e| { tracing::error!(error = %e, "operacion fallida"); bad("Could not save image") })?;
-    Ok((StatusCode::CREATED,Json(serde_json::json!({"id":image_id,"blobKey":key,"contentType":content_type,"sizeBytes":size_bytes,"sortOrder":siguiente}))).into_response()) }
+    Ok((StatusCode::CREATED,Json(serde_json::json!({"id":image_id,"blobKey":key,"thumbKey":thumb_key,"contentType":content_type,"sizeBytes":size_bytes,"sortOrder":siguiente}))).into_response()) }
 
 #[derive(Deserialize)] struct ReorderImages { ids: Vec<String> }
 /// Reordena la galeria: las fotos llegan en el orden que se quieren y cada una toma su posicion.
@@ -713,7 +765,103 @@ async fn delete_order(State(state): State<AppState>, headers: HeaderMap, Path(id
 
 /// Quita una foto del producto y borra tambien el fichero del disco, para no
 /// dejar uploads huerfanos acumulandose.
-async fn delete_image(State(state): State<AppState>, headers: HeaderMap, Path((id, image_id)): Path<(String, String)>) -> Result<impl IntoResponse, StatusCode> { if !is_admin(&state,&headers){return Ok(StatusCode::UNAUTHORIZED.into_response())} let blob=sqlx::query("SELECT blob_key FROM product_images WHERE id = ? AND product_id = ?").bind(&image_id).bind(&id).fetch_optional(&state.db).await.map_err(|_|StatusCode::INTERNAL_SERVER_ERROR)?; let Some(row)=blob else {return Ok(StatusCode::NOT_FOUND.into_response())}; let result=sqlx::query("DELETE FROM product_images WHERE id = ? AND product_id = ?").bind(&image_id).bind(&id).execute(&state.db).await.map_err(|_|StatusCode::INTERNAL_SERVER_ERROR)?; if result.rows_affected()>0 { let key=row.get::<String,_>("blob_key"); let _=tokio::fs::remove_file(state.uploads.join(&key)).await; } Ok(StatusCode::NO_CONTENT.into_response()) }
+async fn delete_image(State(state): State<AppState>, headers: HeaderMap, Path((id, image_id)): Path<(String, String)>) -> Result<impl IntoResponse, StatusCode> { if !is_admin(&state,&headers){return Ok(StatusCode::UNAUTHORIZED.into_response())} let blob=sqlx::query("SELECT blob_key FROM product_images WHERE id = ? AND product_id = ?").bind(&image_id).bind(&id).fetch_optional(&state.db).await.map_err(|_|StatusCode::INTERNAL_SERVER_ERROR)?; let Some(row)=blob else {return Ok(StatusCode::NOT_FOUND.into_response())}; let result=sqlx::query("DELETE FROM product_images WHERE id = ? AND product_id = ?").bind(&image_id).bind(&id).execute(&state.db).await.map_err(|_|StatusCode::INTERNAL_SERVER_ERROR)?; if result.rows_affected()>0 { let key=row.get::<String,_>("blob_key"); let clave_thumb=clave_miniatura(&key); let _=tokio::fs::remove_file(state.uploads.join(&key)).await; let _=tokio::fs::remove_file(state.uploads.join(clave_thumb)).await; } Ok(StatusCode::NO_CONTENT.into_response()) }
+/// Backfill de miniaturas: genera el `_thumb` que falta en las fotos de producto
+/// subidas antes de que la subida las creara. Es idempotente (solo toca las que no
+/// lo tienen) y secuencial a proposito: en la instancia gratuita (0,1 CPU) varias
+/// codificaciones en paralelo se pisarian entre si.
+async fn generate_thumbs(State(state): State<AppState>, headers: HeaderMap) -> Result<impl IntoResponse, StatusCode> {
+    if !is_admin(&state,&headers){return Ok(StatusCode::UNAUTHORIZED.into_response())}
+    let filas = sqlx::query_as::<_, (String, String)>("SELECT blob_key, content_type FROM product_images")
+        .fetch_all(&state.db).await.map_err(|_|StatusCode::INTERNAL_SERVER_ERROR)?;
+    let (mut generadas, mut existentes, mut omitidas) = (0_i64, 0_i64, 0_i64);
+    for (blob_key, content_type) in filas {
+        let clave_thumb = clave_miniatura(&blob_key);
+        if tokio::fs::try_exists(state.uploads.join(&clave_thumb)).await.unwrap_or(false) { existentes += 1; continue; }
+        let Ok(bytes) = tokio::fs::read(state.uploads.join(&blob_key)).await else { omitidas += 1; continue; };
+        // La extension del fichero manda: la miniatura sale en ese formato o no sale.
+        let extension = blob_key.rsplit_once('.').map(|(_, e)| e).unwrap_or("").to_string();
+        let Some(mini) = imagen::miniatura_de(bytes, content_type, extension).await else { omitidas += 1; continue; };
+        match tokio::fs::write(state.uploads.join(&clave_thumb), mini.bytes).await {
+            Ok(()) => generadas += 1,
+            Err(e) => { tracing::error!(error = %e, "no se pudo escribir la miniatura"); omitidas += 1; }
+        }
+    }
+    Ok(Json(serde_json::json!({"generadas": generadas, "existentes": existentes, "omitidas": omitidas})).into_response())
+}
+
+fn reproceso_json(p: &Reproceso) -> serde_json::Value {
+    serde_json::json!({
+        "enCurso": p.en_curso, "procesadas": p.procesadas, "convertidas": p.convertidas,
+        "omitidas": p.omitidas, "bytesAntes": p.bytes_antes, "bytesDespues": p.bytes_despues,
+    })
+}
+
+/// Lanza el reproceso de fotos antiguas a WebP en segundo plano: ~170 decodificaciones
+/// no caben en una peticion y ademas el cliente puede desconectar. GET devuelve el
+/// progreso para que el panel lo sondee.
+async fn start_reprocess(State(state): State<AppState>, headers: HeaderMap) -> Result<impl IntoResponse, StatusCode> {
+    if !is_admin(&state,&headers){return Ok(StatusCode::UNAUTHORIZED.into_response())}
+    {
+        let mut p = state.reproceso.lock().unwrap();
+        if p.en_curso { return Ok(Json(reproceso_json(&p)).into_response()); }
+        *p = Reproceso { en_curso: true, ..Default::default() };
+    }
+    let db = state.db.clone();
+    let uploads = state.uploads.clone();
+    let progreso = Arc::clone(&state.reproceso);
+    tokio::spawn(async move {
+        reprocesar_fotos(&db, &uploads, &progreso).await;
+        if let Ok(mut p) = progreso.lock() { p.en_curso = false; }
+    });
+    Ok(Json(reproceso_json(&Reproceso { en_curso: true, ..Default::default() })).into_response())
+}
+
+async fn reprocess_status(State(state): State<AppState>, headers: HeaderMap) -> Result<impl IntoResponse, StatusCode> {
+    if !is_admin(&state,&headers){return Ok(StatusCode::UNAUTHORIZED.into_response())}
+    let p = state.reproceso.lock().unwrap();
+    Ok(Json(reproceso_json(&p)).into_response())
+}
+
+/// Pasada de reproceso: solo mira las que no son `.webp` (las WebP ya estan en su
+/// formato optimo y re-codificarlas no ganaria nada). Cada foto se escribe con una
+/// clave nueva —la URL cambia y la cache immutable de un ano no estorba—, se
+/// actualiza la fila, se borran los ficheros viejos y se regenera la miniatura.
+/// Va foto a foto y comitea cada una, asi que si se interrumpe se relanza y sigue.
+async fn reprocesar_fotos(db: &SqlitePool, uploads: &PathBuf, progreso: &Mutex<Reproceso>) {
+    let filas = match sqlx::query_as::<_, (String, String, String)>(
+        "SELECT id, blob_key, content_type FROM product_images WHERE blob_key NOT LIKE '%.webp' ORDER BY rowid")
+        .fetch_all(db).await {
+        Ok(f) => f,
+        Err(e) => { tracing::error!(error = %e, "reproceso: no se pudieron leer las fotos"); return; }
+    };
+    for (id, blob_key, content_type) in filas {
+        let Ok(antes) = tokio::fs::read(uploads.join(&blob_key)).await else { anotar(progreso, 1, 0, 1, 0, 0); continue };
+        let bytes_antes = antes.len() as u64;
+        let Some(foto) = imagen::reoptimizar(antes, content_type).await else { anotar(progreso, 1, 0, 1, 0, 0); continue };
+        let nueva_clave = format!("{}.{extension}", Uuid::new_v4(), extension = foto.extension);
+        if tokio::fs::write(uploads.join(&nueva_clave), &foto.bytes).await.is_err() { anotar(progreso, 1, 0, 1, 0, 0); continue; }
+        let actualizada = sqlx::query("UPDATE product_images SET blob_key = ?, content_type = ?, size_bytes = ? WHERE id = ?")
+            .bind(&nueva_clave).bind(foto.content_type).bind(foto.bytes.len() as i64).bind(&id).execute(db).await;
+        if actualizada.is_err() {
+            let _ = tokio::fs::remove_file(uploads.join(&nueva_clave)).await;
+            anotar(progreso, 1, 0, 1, 0, 0); continue;
+        }
+        let _ = tokio::fs::remove_file(uploads.join(&blob_key)).await;
+        let _ = tokio::fs::remove_file(uploads.join(clave_miniatura(&blob_key))).await;
+        if let Some(mini) = imagen::miniatura_de(foto.bytes.clone(), foto.content_type.to_string(), foto.extension.to_string()).await {
+            let _ = tokio::fs::write(uploads.join(clave_miniatura(&nueva_clave)), mini.bytes).await;
+        }
+        anotar(progreso, 1, 1, 0, bytes_antes, foto.bytes.len() as u64);
+    }
+}
+
+fn anotar(progreso: &Mutex<Reproceso>, procesadas: u64, convertidas: u64, omitidas: u64, antes: u64, despues: u64) {
+    if let Ok(mut p) = progreso.lock() {
+        p.procesadas += procesadas; p.convertidas += convertidas; p.omitidas += omitidas;
+        p.bytes_antes += antes; p.bytes_despues += despues;
+    }
+}
 async fn update_status(State(state): State<AppState>, headers: HeaderMap, Path(id): Path<String>, Json(req): Json<StatusInput>) -> Result<impl IntoResponse, StatusCode> { if !is_admin(&state,&headers){return Ok(StatusCode::UNAUTHORIZED.into_response())} let allowed=["Pending","Confirmed","Preparing","Shipped","Delivered","Cancelled"]; if !allowed.iter().any(|x|x.eq_ignore_ascii_case(&req.status)){return Ok(bad("Invalid order status.").into_response())} let status=allowed.iter().find(|x|x.eq_ignore_ascii_case(&req.status)).unwrap(); let result=sqlx::query("UPDATE orders SET status=?,updated_at=? WHERE id=?").bind(status).bind(now()).bind(id).execute(&state.db).await.map_err(|_|StatusCode::INTERNAL_SERVER_ERROR)?; Ok(if result.rows_affected()==0{StatusCode::NOT_FOUND}else{StatusCode::NO_CONTENT}.into_response()) }
 
 /// Aplica las migraciones de `migrations/` pendientes y marca las aplicadas en `_sqlx_migrations`.
@@ -724,8 +872,34 @@ async fn init_db(pool: &SqlitePool) -> Result<(), sqlx::migrate::MigrateError> {
     sqlx::migrate!("./migrations").run(pool).await
 }
 
+/// La base puede llegar restaurada desde una copia con modo 0444 (solo lectura).
+/// En ese caso el primer INSERT falla con "attempt to write a readonly database" y
+/// el panel muestra un error opaco. Antes de abrir el pool devolvemos el permiso de
+/// escritura al fichero y a su carpeta; si no se puede, se deja constancia en el log.
+fn ensure_db_writable(database_url: &str) {
+    let Some(path) = database_url.strip_prefix("sqlite://").and_then(|resto| resto.split('?').next()) else { return };
+    if path.is_empty() { return }
+    let db_path = std::path::Path::new(path);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let parent = db_path.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or_else(|| std::path::Path::new("."));
+        for (target, extra) in [(parent, 0o700), (db_path, 0o600)] {
+            let Ok(meta) = std::fs::metadata(target) else { continue };
+            let mut perms = meta.permissions();
+            let mode = perms.mode();
+            if mode & 0o200 != 0 { continue }
+            perms.set_mode(mode | extra);
+            match std::fs::set_permissions(target, perms) {
+                Ok(()) => tracing::info!(path = %target.display(), "permiso de escritura restaurado"),
+                Err(error) => tracing::warn!(%error, path = %target.display(), "no se pudo dar permiso de escritura"),
+            }
+        }
+    }
+}
+
 #[tokio::main]
-async fn main() -> Result<(), Box<dyn std::error::Error>> { tracing_subscriber::fmt().with_env_filter(env_or("RUST_LOG","info")).init(); let database_url=env_or("DATABASE_URL","sqlite://.local-dev/data/jenny.db?mode=rwc"); if let Some(path)=database_url.strip_prefix("sqlite://").and_then(|p|p.split('?').next()) { if path!="jenny.db" { if let Some(parent)=std::path::Path::new(path).parent(){tokio::fs::create_dir_all(parent).await?;} } } let db=SqlitePoolOptions::new().max_connections(5).connect(&database_url).await?; init_db(&db).await?; let uploads=PathBuf::from(env_or("UPLOADS_DIR","uploads")); tokio::fs::create_dir_all(&uploads).await?; let state=AppState{db,uploads: uploads.clone(),admin_hash:env::var("ADMIN_PASSWORD_HASH").expect("ADMIN_PASSWORD_HASH is required"),signing_key:env::var("AUTH_SIGNING_KEY").expect("AUTH_SIGNING_KEY is required"),throttle:LoginThrottle::new()};
+async fn main() -> Result<(), Box<dyn std::error::Error>> { tracing_subscriber::fmt().with_env_filter(env_or("RUST_LOG","info")).init(); let database_url=env_or("DATABASE_URL","sqlite://.local-dev/data/jenny.db?mode=rwc"); if let Some(path)=database_url.strip_prefix("sqlite://").and_then(|p|p.split('?').next()) { if path!="jenny.db" { if let Some(parent)=std::path::Path::new(path).parent(){tokio::fs::create_dir_all(parent).await?;} } } ensure_db_writable(&database_url); let opciones_db=database_url.parse::<SqliteConnectOptions>()?.create_if_missing(true).busy_timeout(Duration::from_secs(15)); let db=SqlitePoolOptions::new().max_connections(5).connect_with(opciones_db).await?; init_db(&db).await?; let uploads=PathBuf::from(env_or("UPLOADS_DIR","uploads")); tokio::fs::create_dir_all(&uploads).await?; let state=AppState{db,uploads: uploads.clone(),admin_hash:env::var("ADMIN_PASSWORD_HASH").expect("ADMIN_PASSWORD_HASH is required"),signing_key:env::var("AUTH_SIGNING_KEY").expect("AUTH_SIGNING_KEY is required"),throttle:LoginThrottle::new(),reproceso:Arc::new(Mutex::new(Reproceso::default()))};
     // La carpeta del frontend se busca junto al ejecutable y no en el directorio de trabajo:
     // con `ServeDir::new("Frontend/dist")`, arrancar el binario desde otro sitio dejaba
     // la tienda y el panel sin servir, sin ningun error visible.
@@ -738,10 +912,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> { tracing_subscriber::
         .route("/api/health",get(health))
         .route("/api/auth/login",post(login))
         .route("/api/auth/logout",post(logout))
-        .route("/api/products",get(list_products))
-        .route("/api/sessions",get(list_sessions))
-        .route("/api/premium",get(list_premium))
-        .route("/api/products/:id",get(get_product))
+        // Catalogo publico con cache corta: 60 s bastan para absorber las
+        // visitas repetidas a la misma pagina sin servir datos viejos mas
+        // de un minuto (el stock se descuenta al crear el pedido).
+        .route("/api/products",get(list_products).layer(SetResponseHeaderLayer::overriding(header::CACHE_CONTROL, HeaderValue::from_static("public, max-age=60"))))
+        .route("/api/sessions",get(list_sessions).layer(SetResponseHeaderLayer::overriding(header::CACHE_CONTROL, HeaderValue::from_static("public, max-age=60"))))
+        .route("/api/premium",get(list_premium).layer(SetResponseHeaderLayer::overriding(header::CACHE_CONTROL, HeaderValue::from_static("public, max-age=60"))))
+        .route("/api/products/:id",get(get_product).layer(SetResponseHeaderLayer::overriding(header::CACHE_CONTROL, HeaderValue::from_static("public, max-age=60"))))
         .route("/api/orders",post(create_order))
         .route("/api/admin/products",get(admin_products).post(create_product))
         .route("/api/admin/products/:id",put(update_product).delete(delete_product))
@@ -750,6 +927,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> { tracing_subscriber::
         .route("/api/admin/products/:id/variants/:variant_id",put(update_variant).delete(delete_variant))
         .route("/api/admin/products/:id/images",post(upload_image).patch(reorder_images))
         .route("/api/admin/products/:id/images/:image_id",delete(delete_image).patch(update_image))
+        .route("/api/admin/images/generate-thumbs",post(generate_thumbs))
+        .route("/api/admin/images/reprocess",get(reprocess_status).post(start_reprocess))
         .route("/api/admin/sessions",get(admin_sessions).post(create_session))
         .route("/api/admin/sessions/:id",put(update_session).delete(delete_session))
         .route("/api/admin/sessions/:id/background",post(subir_fondo_sesion).delete(borrar_fondo_sesion))
@@ -759,7 +938,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> { tracing_subscriber::
         .nest_service("/uploads",ServiceBuilder::new().layer(SetResponseHeaderLayer::overriding(header::CACHE_CONTROL, HeaderValue::from_static("public, max-age=31536000, immutable"))).service(ServeDir::new(&uploads)))
         .nest_service("/assets",ServiceBuilder::new().layer(SetResponseHeaderLayer::overriding(header::CACHE_CONTROL, HeaderValue::from_static("public, max-age=31536000, immutable"))).service(ServeDir::new(frontend_dir.join("assets"))))
         .fallback_service(ServiceBuilder::new().layer(SetResponseHeaderLayer::overriding(header::CACHE_CONTROL, HeaderValue::from_static("no-cache"))).service(ServeDir::new(&frontend_dir)))
-        .layer(DefaultBodyLimit::max(6*1024*1024)).layer(cors)
+        .layer(DefaultBodyLimit::max(6*1024*1024)).layer(cors).layer(CompressionLayer::new())
         .layer(security_header(header::X_CONTENT_TYPE_OPTIONS, "nosniff"))
         .layer(security_header(header::X_FRAME_OPTIONS, "SAMEORIGIN"))
         .layer(security_header(header::REFERRER_POLICY, "strict-origin-when-cross-origin"))
