@@ -2,6 +2,7 @@ import { useForm } from "@tanstack/react-form";
 import { useNavigate } from "@tanstack/react-router";
 import { SearchIcon } from "lucide-react";
 import { z } from "zod";
+import { emptyProductSearch } from "#/lib/product-search";
 import { cn } from "#/lib/utils";
 import { Field, FieldError, FieldGroup, FieldLabel } from "./ui/field";
 import {
@@ -33,7 +34,7 @@ export function HeroSearch({ className }: HeroSearchProps) {
 
 			await navigate({
 				to: "/productos",
-				search: { search, ofertas: undefined },
+				search: { ...emptyProductSearch, search },
 			});
 		},
 	});

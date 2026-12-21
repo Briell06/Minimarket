@@ -220,15 +220,19 @@ export const productFiltersSchema = z.object({
 
 export type ProductTier = z.infer<typeof productTierSchema>;
 export type ProductFilters = z.infer<typeof productFiltersSchema>;
+export type ProductListFilters = Omit<ProductFilters, "page">;
 
-export interface NormalizedProductFilters {
+export interface NormalizedProductListFilters {
 	search?: string;
 	size?: string;
 	color?: string;
 	session?: string;
-	page: number;
 	pageSize: number;
 	tier?: ProductTier;
+}
+
+export interface NormalizedProductFilters extends NormalizedProductListFilters {
+	page: number;
 }
 
 export const orderLineInputSchema = z.object({

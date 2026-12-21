@@ -5,6 +5,7 @@ import type { MouseEventHandler } from "react";
 import { useState } from "react";
 import { z } from "zod";
 import HeaderUser from "#/integrations/clerk/header-user";
+import { emptyProductSearch } from "#/lib/product-search";
 import { cn } from "#/lib/utils";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
@@ -27,8 +28,12 @@ import {
 
 const navigationItems = [
 	{ label: "Inicio", to: "/" },
-	{ label: "Productos", to: "/productos", search: { ofertas: undefined } },
-	{ label: "Ofertas", to: "/productos", search: { ofertas: true } },
+	{ label: "Productos", to: "/productos", search: emptyProductSearch },
+	{
+		label: "Ofertas",
+		to: "/productos",
+		search: { ...emptyProductSearch, ofertas: true },
+	},
 	{ label: "Colecciones", to: "/sesiones" },
 ] as const;
 
@@ -88,7 +93,7 @@ function NavigationLink({
 		return (
 			<Link
 				to="/productos"
-				search={{ ofertas: item.search.ofertas }}
+				search={item.search}
 				activeOptions={{ includeSearch: true, explicitUndefined: true }}
 				activeProps={activeProps}
 				className={className}
@@ -123,7 +128,7 @@ function SearchForm({ id, className, onSubmitted }: SearchFormProps) {
 			onSubmitted?.();
 			await navigate({
 				to: "/productos",
-				search: { search, ofertas: undefined },
+				search: { ...emptyProductSearch, search },
 			});
 		},
 	});

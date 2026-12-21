@@ -1,11 +1,16 @@
 import {
+	infiniteQueryOptions,
+	keepPreviousData,
 	queryOptions,
+	useInfiniteQuery,
 	useMutation,
 	useQuery,
 	useQueryClient,
+	useSuspenseInfiniteQuery,
+	useSuspenseQuery,
 } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { normalizeProductFilters } from "./api-filters";
+import { normalizeProductListFilters } from "./api-filters";
 import type {
 	CreateOrderInput,
 	OrderStatus,
@@ -64,7 +69,11 @@ export const apiQueryKeys = {
 	catalog: {
 		all: catalogKey,
 		products: (filters: ProductFilters = {}) =>
-			[...catalogKey, "products", normalizeProductFilters(filters)] as const,
+			[
+				...catalogKey,
+				"products",
+				normalizeProductListFilters(filters),
+			] as const,
 		product: (id: string) => [...catalogKey, "product", id] as const,
 		sessions: [...catalogKey, "sessions"] as const,
 		premium: [...catalogKey, "premium"] as const,
@@ -96,10 +105,18 @@ export function productsQueryOptions(
 	filters: ProductFilters = {},
 	fetchProducts: ServerFnCaller<typeof getProducts> = getProducts,
 ) {
-	const normalizedFilters = normalizeProductFilters(filters);
-	return queryOptions({
+	const normalizedFilters = normalizeProductListFilters(filters);
+	return infiniteQueryOptions({
 		queryKey: apiQueryKeys.catalog.products(normalizedFilters),
-		queryFn: ({ signal }) => fetchProducts({ data: normalizedFilters, signal }),
+		queryFn: ({ pageParam, signal }) =>
+			fetchProducts({
+				data: { ...normalizedFilters, page: pageParam },
+				signal,
+			}),
+		initialPageParam: 1,
+		getNextPageParam: (lastPage) =>
+			lastPage.hasMore ? lastPage.page + 1 : undefined,
+		placeholderData: keepPreviousData,
 		...cacheOptions,
 	});
 }
@@ -182,7 +199,12 @@ export function useHealth() {
 
 export function useProducts(filters: ProductFilters = {}) {
 	const fetchProducts = useServerFn(getProducts);
-	return useQuery(productsQueryOptions(filters, fetchProducts));
+	return useInfiniteQuery(productsQueryOptions(filters, fetchProducts));
+}
+
+export function useSuspenseProducts(filters: ProductFilters = {}) {
+	const fetchProducts = useServerFn(getProducts);
+	return useSuspenseInfiniteQuery(productsQueryOptions(filters, fetchProducts));
 }
 
 export function useProduct(id: string, enabled = true) {
@@ -196,6 +218,11 @@ export function useProduct(id: string, enabled = true) {
 export function useSessions() {
 	const fetchSessions = useServerFn(getSessions);
 	return useQuery(sessionsQueryOptions(fetchSessions));
+}
+
+export function useSuspenseSessions() {
+	const fetchSessions = useServerFn(getSessions);
+	return useSuspenseQuery(sessionsQueryOptions(fetchSessions));
 }
 
 export function usePremiumProducts() {
