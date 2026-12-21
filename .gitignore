@@ -1,26 +1,69 @@
-# Rust (backend)
+# ============================================================
+# boommarket — root .gitignore
+# ============================================================
+
+# ---- Rust (backend) ----
 backend/target/
+# Cargo.lock SE COMMITEA (es una aplicacion, no una libreria).
 
-# Node (frontend)
+# ---- Node / frontend ----
 node_modules/
+frontend/node_modules/
 frontend/dist/
+frontend/dist-ssr/
 frontend/.output/
+frontend/.nitro/
 frontend/.tanstack/
+frontend/.vinxi/
+frontend/.wrangler/
 frontend/*.tsbuildinfo
+__unconfig*
+# Lockfiles (bun.lock, pnpm-lock.yaml, package-lock.json) SE COMMITEAN.
 
-# Secretos y datos locales — nunca al repo
+# ---- Variables de entorno y secretos ----
 .env
 .env.*
 !.env.example
+*.local
+
+# ---- Datos locales y base de datos ----
 .local-dev/
 *.db
 *.db-shm
 *.db-wal
+todos.json
+
+# ---- Subidas de usuarios (imagenes de producto, etc.) ----
 uploads/
 backend/uploads/
 
-# Python
-__pycache__/
+# ---- Imagenes de referencia (paletas, placeholders, inspiracion) ----
+images/
 
-# Sistema
+# ---- Logs ----
+*.log
+logs/
+
+# ---- Tests y cobertura ----
+coverage/
+test-results/
+playwright-report/
+.playwright/
+
+# ---- Python ----
+__pycache__/
+*.pyc
+
+# ---- Editores / SO ----
 .DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# ---- Cache / temporales ----
+.cache/
+*.tmp
+*.bak
