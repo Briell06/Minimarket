@@ -1,6 +1,6 @@
-# AGENTS.md — boommarket (Mini-Market E-Commerce)
+# AGENTS.md — Boommarket (Mini-Market E-Commerce)
 
-This file gives AI agents context about **boommarket**, a Mini-Market E-Commerce project: what's built, what's planned, and the conventions to follow.
+This file gives AI agents context about **Boommarket**, a Mini-Market E-Commerce project: what's built, what's planned, and the conventions to follow.
 
 ---
 
@@ -145,7 +145,7 @@ Minimarket/
 
 - **Language: Spanish** for all UI copy, labels, buttons, and messages. Code, identifiers, and API fields stay in English.
 - Styling: Tailwind CSS via `cn()` helper (`clsx` + `tailwind-merge`).
-- Colors: use the **boommarket palette** (see "Brand & Design" in `project-scope.md`) — primary `#373D20`, accent (CTA) `#AB6221`, background `#F4E9D7`, etc. Don't invent off-palette colors.
+- Colors: use the **Boommarket palette** (see "Brand & Design" in `project-scope.md`) — primary `#373D20`, accent (CTA) `#AB6221`, background `#F4E9D7`, etc. Don't invent off-palette colors.
 - Forms: Use **Tanstack Forms** + Zod (not React Hook Form).
 - Auth: Clerk via `@clerk/tanstack-react-start`. Use `Show when="signed-in"/"signed-out"` for conditional UI.
 - Routes: File-based in `frontend/src/routes/`. Use `createFileRoute`.
