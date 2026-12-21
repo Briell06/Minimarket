@@ -1,13 +1,12 @@
 use axum::{http::HeaderMap, http::StatusCode};
-use sqlx::{query, query_as, AssertSqlSafe, Row, SqlitePool};
+use sqlx::{query, query_as, AssertSqlSafe, PgPool, Row};
 use std::collections::HashMap;
-use std::path::Path;
 
 use crate::models::{AppState, ImageRow, PremiumRow, ProductRow, SessionRow, VariantRow, from_cents, url_imagen};
 
-/// Marcadores `?` para un `IN (...)` con el numero de elementos pedido.
-pub fn placeholders(n: usize) -> String {
-    std::iter::repeat_n("?", n).collect::<Vec<_>>().join(", ")
+/// Marcadores `$1, $2...` para un `IN (...)` con el numero de elementos pedido.
+pub fn placeholders(start: usize, n: usize) -> String {
+    (0..n).map(|i| format!("${}", start + i)).collect::<Vec<_>>().join(", ")
 }
 
 /// Esquema publico + host de la peticion.
@@ -23,10 +22,10 @@ pub async fn product_views(
 ) -> Result<Vec<crate::models::ProductView>, sqlx::Error> {
     if products.is_empty() { return Ok(Vec::new()) }
     let ids: Vec<String> = products.iter().map(|p| p.id.clone()).collect();
-    let lista = placeholders(ids.len());
+    let lista = placeholders(1, ids.len());
 
     let sql_variantes = format!("SELECT id, product_id, size, color, sku, price_override_cents, stock_quantity, is_active FROM product_variants WHERE product_id IN ({lista}) ORDER BY product_id, size, color");
-    // Audited: the only dynamic part is the `?` placeholder list; all data is bound.
+    // Audited: the only dynamic part is the `$n` placeholder list; all data is bound.
     let mut consulta_variantes = query_as::<_, VariantRow>(AssertSqlSafe(sql_variantes.as_str()));
     for id in &ids { consulta_variantes = consulta_variantes.bind(id); }
     let mut variantes: HashMap<String, Vec<crate::models::VariantView>> = HashMap::new();
@@ -86,36 +85,13 @@ pub async fn product_views(
 }
 
 /// Aplica las migraciones pendientes de `migrations/`.
-pub async fn init_db(pool: &SqlitePool) -> Result<(), sqlx::migrate::MigrateError> {
+pub async fn init_db(pool: &PgPool) -> Result<(), sqlx::migrate::MigrateError> {
     sqlx::migrate!("./migrations").run(pool).await
-}
-
-/// Restaura el permiso de escritura si la base llego como solo-lectura.
-pub fn ensure_db_writable(database_url: &str) {
-    let Some(path) = database_url.strip_prefix("sqlite://").and_then(|resto| resto.split('?').next()) else { return };
-    if path.is_empty() { return }
-    let db_path = Path::new(path);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        let parent = db_path.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or_else(|| Path::new("."));
-        for (target, extra) in [(parent, 0o700), (db_path, 0o600)] {
-            let Ok(meta) = std::fs::metadata(target) else { continue };
-            let mut perms = meta.permissions();
-            let mode = perms.mode();
-            if mode & 0o200 != 0 { continue }
-            perms.set_mode(mode | extra);
-            match std::fs::set_permissions(target, perms) {
-                Ok(()) => tracing::info!(path = %target.display(), "permiso de escritura restaurado"),
-                Err(error) => tracing::warn!(%error, path = %target.display(), "no se pudo dar permiso de escritura"),
-            }
-        }
-    }
 }
 
 /// Items de un pedido para la respuesta del administrador.
 pub async fn order_items(state: &AppState, order_id: &str) -> Result<Vec<serde_json::Value>, sqlx::Error> {
-    let rows = query("SELECT product_name_snapshot, size_snapshot, color_snapshot, unit_price_cents, quantity, line_total_cents FROM order_items WHERE order_id = ? ORDER BY rowid")
+    let rows = query("SELECT product_name_snapshot, size_snapshot, color_snapshot, unit_price_cents, quantity, line_total_cents FROM order_items WHERE order_id = $1 ORDER BY sort_order, id")
         .bind(order_id).fetch_all(&state.db).await?;
     Ok(rows.iter().map(|r| serde_json::json!({
         "name": r.get::<String, _>("product_name_snapshot"),
@@ -128,18 +104,18 @@ pub async fn order_items(state: &AppState, order_id: &str) -> Result<Vec<serde_j
 }
 
 /// Filtro del catalogo: publicados, busqueda, talla, color.
-pub const CATALOGO_WHERE: &str = "p.published = 1 \
-    AND (? IS NULL OR lower(p.name) LIKE '%' || lower(?) || '%' OR lower(p.description) LIKE '%' || lower(?) || '%') \
-    AND (? IS NULL OR EXISTS (SELECT 1 FROM product_variants v WHERE v.product_id = p.id AND v.is_active = 1 AND v.size = ?)) \
-    AND (? IS NULL OR EXISTS (SELECT 1 FROM product_variants v WHERE v.product_id = p.id AND v.is_active = 1 AND v.color = ?))";
+pub const CATALOGO_WHERE: &str = "p.published = TRUE \
+    AND ($1::text IS NULL OR lower(p.name) LIKE '%' || lower($1::text) || '%' OR lower(p.description) LIKE '%' || lower($1::text) || '%') \
+    AND ($2::text IS NULL OR EXISTS (SELECT 1 FROM product_variants v WHERE v.product_id = p.id AND v.is_active = TRUE AND v.size = $2::text)) \
+    AND ($3::text IS NULL OR EXISTS (SELECT 1 FROM product_variants v WHERE v.product_id = p.id AND v.is_active = TRUE AND v.color = $3::text))";
 
-/// Sesiones publicas (visible = 1) con conteo de productos.
+/// Sesiones publicas (visible = TRUE) con conteo de productos.
 pub async fn list_sessions(
     axum::extract::State(state): axum::extract::State<AppState>,
     headers: HeaderMap,
 ) -> Result<axum::Json<Vec<SessionRow>>, StatusCode> {
     let base = url_publica(&headers);
-    let rows = query_as::<_, SessionRow>("SELECT s.id, s.slug, s.name, s.description, s.sort_order, s.visible, s.background_image, COUNT(p.id) AS product_count, s.created_at, s.updated_at FROM catalog_sessions s LEFT JOIN products p ON p.session_id = s.id WHERE s.visible = 1 GROUP BY s.id ORDER BY s.sort_order, s.name")
+    let rows = query_as::<_, SessionRow>("SELECT s.id, s.slug, s.name, s.description, s.sort_order, s.visible, s.background_image, COUNT(p.id) AS product_count, s.created_at, s.updated_at FROM catalog_sessions s LEFT JOIN products p ON p.session_id = s.id WHERE s.visible = TRUE GROUP BY s.id ORDER BY s.sort_order, s.name")
         .fetch_all(&state.db).await.map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     Ok(axum::Json(rows.into_iter().map(|fila| fila.con_url_de_fondo(&base)).collect()))
 }
@@ -149,6 +125,7 @@ pub async fn admin_sessions(
     axum::extract::State(state): axum::extract::State<AppState>,
     headers: HeaderMap,
 ) -> Result<axum::Json<Vec<SessionRow>>, StatusCode> {
+    if !crate::models::is_admin(&state, &headers) { return Err(StatusCode::UNAUTHORIZED); }
     let base = url_publica(&headers);
     let rows = query_as::<_, SessionRow>("SELECT s.id, s.slug, s.name, s.description, s.sort_order, s.visible, s.background_image, COUNT(p.id) AS product_count, s.created_at, s.updated_at FROM catalog_sessions s LEFT JOIN products p ON p.session_id = s.id GROUP BY s.id ORDER BY s.sort_order, s.name")
         .fetch_all(&state.db).await.map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;

@@ -9,7 +9,7 @@ Breakdown of the project into small, actionable tasks grouped by phase. Tasks ar
 3. Configure Tailwind CSS and Shadcn UI component registry.
 4. Set up Clerk authentication (CLERK_PUBLISHABLE_KEY, CLERK_SECRET_KEY env vars).
 5. Install and configure Rust toolchain + Axum backend.
-6. Set up Drizzle ORM + PostgreSQL connection (DATABASE_URL env var).
+6. Set up PostgreSQL + SQLx in the Rust backend (DATABASE_URL env var).
 7. Configure environment variables for local development (.env.example).
 8. Set up Dockerfile for local containerization.
 9. Configure Tanstack Query client provider.
@@ -18,12 +18,12 @@ Breakdown of the project into small, actionable tasks grouped by phase. Tasks ar
 
 ## Phase 1 — Database Schema & Backend API
 
-1. Drizzle schema: `users` table (id, clerk_id, role: admin | customer, email, created_at).
-2. Drizzle schema: `categories` table (id, name, slug, description).
-3. Drizzle schema: `products` table (id, name, slug, description, price, original_price, category_id, images[], stock, is_active).
-4. Drizzle schema: `product_variants` table (id, product_id, name, value, price_adjustment).
-5. Drizzle schema: `orders` table (id, user_id, total, status, whatsapp_message_sent, created_at).
-6. Drizzle migrations generated and applied to local PostgreSQL.
+1. SQLx migration: `users` table (id, clerk_id, role: admin | customer, email, created_at).
+2. SQLx migration: `categories` (catalog_sessions) table (id, name, slug, description).
+3. SQLx migration: `products` table (id, name, slug, description, price, original_price, session_id, images[], stock, is_active).
+4. SQLx migration: `product_variants` table (id, product_id, size, color, price_override, is_active).
+5. SQLx migration: `orders` table (id, customer details, total, status, created_at).
+6. SQLx migrations applied to local PostgreSQL (and exposed through the Rust API for the frontend).
 7. Rust Axum: GET /api/products (list with filtering/search/pagination).
 8. Rust Axum: GET /api/products/:id (single product detail).
 9. Rust Axum: GET /api/categories (list categories).
@@ -110,7 +110,7 @@ Breakdown of the project into small, actionable tasks grouped by phase. Tasks ar
 8. IONOS Docker deploy (production).
 9. Domain DNS configuration for production (IONOS).
 10. SSL/TLS certificate setup (production).
-11. Database migration strategy for production (Drizzle push/migrate).
+11. Database migration strategy for production (`sqlx migrate` on backend startup).
 
 ## Phase 9 — Testing & Launch Prep
 

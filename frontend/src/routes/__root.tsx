@@ -6,6 +6,7 @@ import {
 	Scripts,
 } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
+import { Footer } from "../components/footer";
 import { Navbar } from "../components/navbar";
 import ClerkProvider from "../integrations/clerk/provider";
 import TanStackQueryDevtools from "../integrations/tanstack-query/devtools";
@@ -53,14 +54,17 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 					>
 						Saltar al contenido
 					</a>
-					<Navbar />
-					<main
-						id="contenido"
-						tabIndex={-1}
-						className="scroll-mt-24 outline-none"
-					>
-						{children}
-					</main>
+					<div className="flex min-h-dvh flex-col">
+						<Navbar />
+						<main
+							id="contenido"
+							tabIndex={-1}
+							className="flex-1 scroll-mt-24 outline-none"
+						>
+							{children}
+						</main>
+						<Footer />
+					</div>
 					<TanStackDevtools
 						config={{
 							position: "bottom-right",

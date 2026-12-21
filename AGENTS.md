@@ -8,9 +8,9 @@ This file gives AI agents context about **Boommarket**, a Mini-Market E-Commerce
 
 This is a **production product** (not a learning project). It is **partially implemented**.
 
-- **Backend** (Rust/Axum): Substantially built — product catalog, variants, images, sessions, orders, admin API, rate limiting, security headers. Uses **SQLite** locally (scope says PostgreSQL for production on IONOS).
-- **Frontend** (Tanstack Start): Scaffolded only. Clerk provider, Tanstack Query, Tanstack Router (View Transitions on), Shadcn UI components exist, but no e-commerce pages, cart, or checkout yet.
-- **Database**: Backend has 6 migrations (products, variants, images, orders, premium, sessions). Frontend `src/db/schema.ts` only has a placeholder `todos` table.
+- **Backend** (Rust/Axum): Substantially built — product catalog, variants, images, sessions, orders, admin API, rate limiting, security headers. Uses **PostgreSQL** via SQLx (local dev and production).
+- **Frontend** (Tanstack Start): Scaffolded only. Clerk provider, Tanstack Query, Tanstack Router (View Transitions on), Shadcn UI components and typed API client exist, but no e-commerce pages, cart, or checkout yet.
+- **Database**: Backend owns the schema and has 8 migrations (products, variants, images, orders, premium, sessions, users, original_price). The frontend has no ORM/DB access — it talks to the Rust API directly.
 
 ---
 
@@ -27,8 +27,8 @@ This is a **production product** (not a learning project). It is **partially imp
 | Auth (frontend)    | Clerk                                             | Provider wraps app; `header-user.tsx` has SignInButton/UserButton         |
 | Backend            | Rust + Axum                                       | `backend/src/main.rs`, crate name `jenny-api`                             |
 | Backend auth       | Custom password + HMAC token                      | NOT Clerk on backend; `ADMIN_PASSWORD_HASH` + `AUTH_SIGNING_KEY` env vars |
-| ORM                | Drizzle (frontend), sqlx (backend)                | Mismatch — frontend schema is placeholder                                 |
-| Database           | SQLite (backend dev), Postgreplanned (production) | Backend migrations use SQLite                                             |
+| Database access    | sqlx (backend only)                               | Frontend consumes the Rust API; no ORM in the frontend                    |
+| Database           | PostgreSQL (backend dev and production)           | Backend migrations in `backend/migrations/` are PostgreSQL SQL            |
 | Styling            | Tailwind CSS v4                                   | Via `@tailwindcss/vite`                                                   |
 | Lint/format        | Biome                                             | `pnpm check`, `pnpm lint`, `pnpm format`                                  |
 | Runtime            | Bun (frontend lockfile), Rust stable              | `frontend/bun.lock`, `backend/Cargo.toml`                                 |
@@ -45,23 +45,24 @@ Minimarket/
 ├── AGENTS.md                 # This file
 ├── Context.md                # Additional implementation context
 ├── backend/
-│   ├── Cargo.toml            # jenny-api, Axum, sqlx (sqlite), uuid, chrono, hmac, pbkdf2
-│   ├── src/main.rs           # Full Axum API (773 lines)
-│   └── migrations/           # 0001_init → 0006_session_background (SQLite)
+│   ├── Cargo.toml            # jenny-api, Axum, sqlx (postgres), uuid, chrono, hmac, pbkdf2
+│   ├── src/main.rs           # Full Axum API entrypoint
+│   └── migrations/           # 0001_init → 0008_original_price (PostgreSQL)
 ├── frontend/
 │   ├── package.json          # Tanstack Start, Clerk, Tanstack Query/Forms/Router, Zod, Shadcn UI
 │   ├── vite.config.ts        # Vite + Tanstack Start plugin + Tailwind + Nitro
 │   ├── tsr.config.json       # Tanstack Router config
-│   ├── drizzle.config.ts     # Drizzle config (placeholder schema)
 │   ├── src/
 │   │   ├── start.ts          # Tanstack Start instance (Clerk + CSRF middleware)
 │   │   ├── router.tsx        # Router with View Transitions + SSR query integration
 │   │   ├── routeTree.gen.ts  # Generated route tree
 │   │   ├── styles.css        # Global CSS
-│   │   ├── lib/utils.ts      # cn() helper (clsx + tailwind-merge)
-│   │   ├── db/
-│   │   │   ├── schema.ts     # Placeholder: only `todos` table
-│   │   │   └── index.ts      # Drizzle client (node-postgres)
+│   │   ├── lib/
+│   │   │   ├── api.ts        # Typed client for the Rust API
+│   │   │   ├── api-types.ts  # Zod schemas and shared types
+│   │   │   ├── queries.ts    # TanStack Query public + admin CRUD hooks
+│   │   │   ├── server-functions.ts # TanStack Start server functions
+│   │   │   └── utils.ts      # cn() helper (clsx + tailwind-merge)
 │   │   ├── integrations/
 │   │   │   ├── clerk/provider.tsx      # ClerkProvider wrapper
 │   │   │   ├── clerk/header-user.tsx   # SignInButton / UserButton
@@ -112,12 +113,12 @@ Minimarket/
 ### Frontend (Tanstack Start) — Minimal
 
 - ClerkProvider wrapping the app
-- Tanstack Query client provider
+- Tanstack Query client provider + typed API client/server functions for all backend CRUD endpoints
 - Tanstack Router with `defaultViewTransition: true`, `scrollRestoration: true`
 - CSRF middleware + Clerk middleware on server functions
 - Shadcn UI components: Button, Input, Select, Label, Switch, Slider, Textarea
-- Home page is a placeholder ("Welcome to TanStack Start")
-- No product pages, no cart, no checkout, no Zustand store yet
+- No ORM or direct database access — frontend reads/writes through the Rust API
+- Basic marketing pages; no product catalog/cart/checkout/admin UI yet
 
 ---
 
@@ -125,7 +126,7 @@ Minimarket/
 
 ### Documentation & Library References (always)
 
-- **Always use the context7 MCP** to fetch up-to-date documentation whenever you work with a library, framework, SDK, API, CLI tool, or cloud service — even well-known ones (Axum, sqlx, Tokio, React, TanStack, Tailwind, Clerk, Drizzle, etc.).
+- **Always use the context7 MCP** to fetch up-to-date documentation whenever you work with a library, framework, SDK, API, CLI tool, or cloud service — even well-known ones (Axum, sqlx, Tokio, React, TanStack, Tailwind, Clerk, etc.).
 - **Do NOT rely on training data** for library APIs, options, defaults, versions, or supported features. Training data may be out of date; verify against current docs first.
 - This applies to: API syntax, configuration, version upgrades/migrations, porting between libraries/platforms, library-specific debugging, setup instructions, and CLI usage.
 - Prefer context7 over web search for library docs. If context7 has no match or errors, say what you did not check.
@@ -156,11 +157,11 @@ Minimarket/
 
 - The `images/` folder holds reference material (color references, placeholders, inspiration). It is **gitignored** — local only, never committed. Don't reference these as production assets; they're design references only.
 
-### Database (scope target)
+### Database
 
-- PostgreSQL for production (IONOS). Backend currently uses SQLite for local dev — will need migration to `sqlx` with `postgres` feature or Drizzle + pg.
-- Users table needs `role` column (`admin` | `customer`) — NOT in current schema.
-- Products need `original_price` column (scope) — backend has `base_price_cents` only.
+- PostgreSQL is the single source of truth for both local dev and production (IONOS), accessed only by the Rust backend through SQLx.
+- Users table has `role` (`admin` | `customer`).
+- Products have `original_price_cents` (nullable discount price) and `base_price_cents`.
 
 ---
 
@@ -168,10 +169,10 @@ Minimarket/
 
 | Scope Item                    | Status                                                     |
 | ----------------------------- | ---------------------------------------------------------- |
-| PostgreSQL                    | ❌ Backend uses SQLite                                     |
+| PostgreSQL                    | ✅ Backend uses PostgreSQL via SQLx                        |
 | Clerk on backend              | ❌ Custom password auth on backend; Clerk only on frontend |
-| User roles (admin/customer)   | ❌ Not in schema                                           |
-| `original_price` on products  | ❌ Only `base_price_cents`                                 |
+| User roles (admin/customer)   | ✅ `users.role` in schema                                  |
+| `original_price` on products  | ✅ `original_price_cents` in schema + API                  |
 | Cart (Zustand + localStorage) | ❌ Not implemented                                         |
 | Product listing/detail pages  | ❌ Backend API exists, frontend pages missing              |
 | WhatsApp checkout             | ❌ Not implemented                                         |
@@ -185,10 +186,9 @@ Minimarket/
 
 ## Immediate Next Steps
 
-1. Align backend database with scope: PostgreSQL + users table with roles + `original_price`.
-2. Connect Clerk to backend (verify Clerk JWT in Axum middleware instead of custom HMAC).
-3. Build frontend product catalog pages (list, detail, search, filtering).
-4. Implement Zustand cart store with localStorage persistence.
-5. Implement WhatsApp checkout flow (`wa.me` pre-filled link).
-6. Create AGENTS.md and Context.md (this file + Context.md).
-7. Dockerfile + Render preview + IONOS production deploy.
+1. Connect Clerk to backend (verify Clerk JWT in Axum middleware instead of custom HMAC).
+2. Build frontend product catalog pages (list, detail, search, filtering).
+3. Implement Zustand cart store with localStorage persistence.
+4. Implement WhatsApp checkout flow (`wa.me` pre-filled link).
+5. Create AGENTS.md and Context.md (this file + Context.md).
+6. Dockerfile + Render preview + IONOS production deploy.

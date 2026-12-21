@@ -7,15 +7,15 @@
 ## Estado actual
 
 - Esqueleto generador: solo `src/routes/__root.tsx` e `index.tsx` (welcome de TanStack Start).
-- El template trae **Clerk** y **Drizzle + Postgres** que el backend de Minimarket **no usa**
-  (el backend es SQLite con API propia y auth de admin por token). Hay que decidir su destino (F0).
+- El template traía **Clerk** y **Drizzle + Postgres**; Drizzle/pg ya se eliminaron (el backend
+  PostgreSQL expone su propia API y el frontend consume esa API). Clerk sigue pendiente de decisión (F0).
 - Referencia funcional: el frontend de Jenny (`/home/jorge/Desktop/Projects/Jenny/Frontend`) ya
   consume esta misma API y está pulido (subida con progreso, galería, paginación infinita).
   Sirve como **referencia de comportamiento**, no para copiar código (usa Fluent UI; aquí hay Tailwind).
 
 ## Decisiones previas (bloqueantes — cerrar con Jorge antes de F1)
 
-- [ ] **D2 — Capa de datos**: consumir la API Rust (recomendado) y quitar `drizzle-orm`, `pg`,
+- [x] **D2 — Capa de datos**: consumir la API Rust y quitar `drizzle-orm`, `pg`,
       `drizzle-kit`, `drizzle.config.ts` y `src/db/`. El backend es la fuente de verdad.
 - [ ] **D2b — Clerk**: ¿habrá cuentas de cliente? Si no (modelo Jenny: pedidos sin cuenta),
       quitar `@clerk/tanstack-react-start` y el `ClerkProvider`. El admin usa el token del backend.

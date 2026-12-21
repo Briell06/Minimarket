@@ -14,6 +14,8 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 WORK="${WORK:-/tmp/minimarket-test}"
 PORT="${PORT:-8099}"
 PASSWORD="${PASSWORD:-AuditPass2026}"
+PG_ADMIN_URL="${PG_ADMIN_URL:-postgresql://devuser:87acc01c1f11bbc7f226274ec5924291cc452e2ebef411d1@localhost:5432/postgres}"
+PG_BASE_URL="${PG_BASE_URL:-${PG_ADMIN_URL%/*}}"
 
 mkdir -p "$WORK/uploads"
 
@@ -54,9 +56,13 @@ run_suite() {
     omit=$((omit + 1))
     return
   fi
-  rm -f "$WORK"/jenny.db*
+  local db_name="minimarket_test_$(printf '%s' "$suite" | tr -c 'a-zA-Z0-9_' '_')"
+  psql "$PG_ADMIN_URL" -v ON_ERROR_STOP=1 -q \
+    -c "DROP DATABASE IF EXISTS ${db_name} WITH (FORCE);" \
+    -c "CREATE DATABASE ${db_name};" || { printf '  %-16s ERROR (no se pudo preparar la BD %s)\n' "$suite" "$db_name"; fail=$((fail + 1)); return; }
+
   AUTH_SIGNING_KEY="clave-de-pruebas-local-de-al-menos-32-caracteres" \
-  DATABASE_URL="sqlite://$WORK/jenny.db?mode=rwc" \
+  DATABASE_URL="${PG_BASE_URL}/${db_name}" \
   UPLOADS_DIR="$WORK/uploads" \
   PORT="$PORT" "$BIN" > "$WORK/server.log" 2>&1 &
   local server=$!
@@ -74,6 +80,7 @@ run_suite() {
 
   kill "$server" 2>/dev/null
   wait "$server" 2>/dev/null
+  psql "$PG_ADMIN_URL" -v ON_ERROR_STOP=1 -q -c "DROP DATABASE IF EXISTS ${db_name} WITH (FORCE);" >/dev/null 2>&1 || true
 
   local resumen
   resumen="$(printf '%s' "$out" | grep -oE '[0-9]+/[0-9]+' | tail -1)"

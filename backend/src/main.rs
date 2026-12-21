@@ -15,7 +15,7 @@ use tower::ServiceBuilder;
 use tower_http::{compression::CompressionLayer, cors::{Any, CorsLayer}, services::ServeDir, set_header::SetResponseHeaderLayer, trace::TraceLayer};
 
 use crate::auth::{login, logout};
-use crate::db::{admin_sessions, ensure_db_writable, init_db, list_sessions};
+use crate::db::{admin_sessions, init_db, list_sessions};
 use crate::handlers::{
     admin_orders, admin_products, borrar_fondo_sesion, create_order, create_product,
     create_session, delete_image, delete_order, delete_product, delete_session, delete_variant,
@@ -29,22 +29,13 @@ use crate::models::{AppState, env_or};
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     tracing_subscriber::fmt().with_env_filter(env_or("RUST_LOG", "info")).init();
 
-    let database_url = env_or("DATABASE_URL", "sqlite://.local-dev/data/jenny.db?mode=rwc");
-    if let Some(path) = database_url.strip_prefix("sqlite://").and_then(|p| p.split('?').next()) {
-        if path != "jenny.db" {
-            if let Some(parent) = std::path::Path::new(path).parent() {
-                tokio::fs::create_dir_all(parent).await?;
-            }
-        }
-    }
-    ensure_db_writable(&database_url);
-
-    let opciones_db = database_url.parse::<sqlx::sqlite::SqliteConnectOptions>()?
-        .create_if_missing(true)
-        .busy_timeout(std::time::Duration::from_secs(15));
-    let db = sqlx::sqlite::SqlitePoolOptions::new()
+    let database_url = env_or(
+        "DATABASE_URL",
+        "postgresql://devuser:87acc01c1f11bbc7f226274ec5924291cc452e2ebef411d1@localhost:5432/boom_market",
+    );
+    let db = sqlx::postgres::PgPoolOptions::new()
         .max_connections(5)
-        .connect_with(opciones_db)
+        .connect(&database_url)
         .await?;
     init_db(&db).await?;
 
@@ -128,7 +119,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 fn allowed_origins() -> Vec<HeaderValue> {
     match std::env::var("ALLOWED_ORIGINS") {
         Ok(value) if !value.trim().is_empty() => value.split(',').filter_map(|o| HeaderValue::from_str(o.trim()).ok()).collect(),
-        _ => Vec::new(),
+        _ => vec![HeaderValue::from_static("http://localhost:3000")],
     }
 }
 

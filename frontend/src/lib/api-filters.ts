@@ -1,7 +1,7 @@
 import type { NormalizedProductFilters, ProductFilters } from "./api-types";
 
 const DEFAULT_PAGE = 1;
-const DEFAULT_PAGE_SIZE = 24;
+const DEFAULT_PAGE_SIZE = 20;
 
 function normalizeText(value: string | undefined) {
 	const normalized = value?.trim();

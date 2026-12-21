@@ -8,11 +8,6 @@
   "tailwind": true,
   "projectPreset": "default",
   "routerOnly": false,
-  "addOnOptions": {
-    "drizzle": {
-      "database": "postgresql"
-    }
-  },
   "git": true,
   "install": true,
   "intent": true,
@@ -23,7 +18,6 @@
     "nitro",
     "clerk",
     "compiler",
-    "drizzle",
     "form",
     "shadcn",
     "tanstack-query"

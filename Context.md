@@ -58,7 +58,7 @@ A professional e-commerce mini-market selling groceries, food, clothing, and mor
 
 ### Backend (`backend/`) — ~80% of API done
 
-**Stack**: Rust, Axum, sqlx (SQLite), uuid, chrono, hmac/pbkdf2 (auth), tower-http (CORS, security headers, static file serving).
+**Stack**: Rust, Axum, sqlx (PostgreSQL), uuid, chrono, hmac/pbkdf2 (auth), tower-http (CORS, security headers, static file serving).
 
 **What works:**
 
@@ -74,9 +74,8 @@ A professional e-commerce mini-market selling groceries, food, clothing, and mor
 
 **What needs changing:**
 
-- Database: SQLite → PostgreSQL for production
 - Auth: Custom HMAC → Clerk JWT verification
-- Schema: Add `users` table with `role`, add `original_price` to products
+- Production schema already includes `users.role` and `products.original_price_cents`
 
 ### Frontend (`frontend/`) — ~10% done
 
@@ -106,12 +105,12 @@ A professional e-commerce mini-market selling groceries, food, clothing, and mor
 | File                             | Purpose                                                     |
 | -------------------------------- | ----------------------------------------------------------- |
 | `backend/src/main.rs`            | Entire Axum API (773 lines)                                 |
-| `backend/migrations/`            | 6 SQLite migrations (0001–0006)                             |
+| `backend/migrations/`            | 8 PostgreSQL migrations (0001–0008)                         |
 | `frontend/src/start.ts`          | Tanstack Start instance (Clerk + CSRF middleware)           |
 | `frontend/src/router.tsx`        | Router config (View Transitions, SSR query)                 |
 | `frontend/src/routes/__root.tsx` | Root route (ClerkProvider, devtools, meta)                  |
 | `frontend/src/routes/index.tsx`  | Home placeholder                                            |
-| `frontend/src/db/schema.ts`      | Placeholder Drizzle schema (todos only)                     |
+| `frontend/src/lib/api.ts`        | Typed client for the Rust API (no ORM)                      |
 | `frontend/src/lib/utils.ts`      | `cn()` helper                                               |
 | `frontend/src/components/ui/`    | Shadcn UI primitives                                        |
 | `frontend/package.json`          | Dependencies (Tanstack Forms `@tanstack/react-form` 1.33.6) |
@@ -153,7 +152,7 @@ A professional e-commerce mini-market selling groceries, food, clothing, and mor
 
 ### Backend
 
-- `DATABASE_URL` — SQLite for dev (`sqlite://.local-dev/data/jenny.db?mode=rwc`), PostgreSQL for prod
+- `DATABASE_URL` — PostgreSQL connection string (local dev default: `postgresql://devuser:...@localhost:5432/boom_market`)
 - `ADMIN_PASSWORD_HASH` — PBKDF2 hash of admin password
 - `AUTH_SIGNING_KEY` — HMAC signing key for admin tokens
 - `UPLOADS_DIR` — directory for uploaded images (default: `uploads`)
@@ -165,7 +164,7 @@ A professional e-commerce mini-market selling groceries, food, clothing, and mor
 
 ### Frontend
 
-- `DATABASE_URL` — for Drizzle (node-postgres)
+- `API_BASE_URL` — URL of the Rust API used by server functions (default `http://localhost:8080/api`)
 - Clerk keys: `VITE_CLERK_PUBLISHABLE_KEY` (check Clerk docs for exact prefix)
 
 ---

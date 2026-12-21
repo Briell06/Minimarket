@@ -5,7 +5,7 @@ use hmac::{Hmac, KeyInit, Mac};
 use pbkdf2::pbkdf2_hmac;
 use serde::{Deserialize, Serialize};
 use sha2::Sha256;
-use sqlx::{FromRow, SqliteConnection};
+use sqlx::{FromRow, PgConnection};
 use std::{
     collections::HashMap,
     env,
@@ -78,7 +78,7 @@ impl LoginThrottle {
 
 #[derive(Clone)]
 pub struct AppState {
-    pub db: sqlx::SqlitePool,
+    pub db: sqlx::PgPool,
     pub uploads: PathBuf,
     pub admin_hash: String,
     pub signing_key: String,
@@ -567,7 +567,7 @@ pub fn slugify(value: &str) -> String {
 }
 
 #[allow(clippy::explicit_auto_deref)]
-pub async fn slug_unico(conn: &mut SqliteConnection, base: &str) -> Result<String, sqlx::Error> {
+pub async fn slug_unico(conn: &mut PgConnection, base: &str) -> Result<String, sqlx::Error> {
     let base = if base.trim().is_empty() {
         "producto"
     } else {
@@ -576,7 +576,7 @@ pub async fn slug_unico(conn: &mut SqliteConnection, base: &str) -> Result<Strin
     let mut candidato = base.to_string();
     let mut sufijo = 1u32;
     loop {
-        let existe: Option<(String,)> = sqlx::query_as("SELECT id FROM products WHERE slug = ?")
+        let existe: Option<(String,)> = sqlx::query_as("SELECT id FROM products WHERE slug = $1")
             .bind(&candidato)
             .fetch_optional(&mut *conn)
             .await?;
@@ -710,7 +710,7 @@ pub fn validar_premium(
 }
 
 pub async fn guardar_premium(
-    db: &mut SqliteConnection,
+    db: &mut PgConnection,
     product_id: &str,
     p: &PremiumInput,
 ) -> Result<(), sqlx::Error> {
@@ -720,7 +720,7 @@ pub async fn guardar_premium(
         .unwrap_or_else(|_| "[]".to_string());
     let tests = serde_json::to_string(&p.tests.clone().unwrap_or_default())
         .unwrap_or_else(|_| "[]".to_string());
-    sqlx::query("INSERT INTO product_premium (product_id, tagline, composition, fabric_weight_gsm, origin, care, tests, story, limited_units, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?) ON CONFLICT(product_id) DO UPDATE SET tagline=excluded.tagline, composition=excluded.composition, fabric_weight_gsm=excluded.fabric_weight_gsm, origin=excluded.origin, care=excluded.care, tests=excluded.tests, story=excluded.story, limited_units=excluded.limited_units, updated_at=excluded.updated_at")
+    sqlx::query("INSERT INTO product_premium (product_id, tagline, composition, fabric_weight_gsm, origin, care, tests, story, limited_units, updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) ON CONFLICT(product_id) DO UPDATE SET tagline=excluded.tagline, composition=excluded.composition, fabric_weight_gsm=excluded.fabric_weight_gsm, origin=excluded.origin, care=excluded.care, tests=excluded.tests, story=excluded.story, limited_units=excluded.limited_units, updated_at=excluded.updated_at")
         .bind(product_id)
         .bind(p.tagline.as_deref().unwrap_or("").trim())
         .bind(composition)

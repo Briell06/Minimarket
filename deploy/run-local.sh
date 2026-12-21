@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Levanta el backend en local con BD y uploads aislados en .local-dev/.
+# Levanta el backend en local contra PostgreSQL con uploads aislados en .local-dev/.
 #
 # Uso:
 #   export ADMIN_PASSWORD_HASH='pbkdf2$600000$SALT$HASH'   # genera con deploy/generate-hash.py
@@ -12,15 +12,14 @@ PROJECT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 export PATH="$HOME/.cargo/bin:$PATH"
 
 PORT="${PORT:-8080}"
-DATA_DIR="${DATA_DIR:-$PROJECT_DIR/.local-dev/data}"
 UPLOADS_DIR="${UPLOADS_DIR:-$PROJECT_DIR/.local-dev/uploads}"
-mkdir -p "$DATA_DIR" "$UPLOADS_DIR"
+mkdir -p "$UPLOADS_DIR"
 
 : "${ADMIN_PASSWORD_HASH:?Exporta ADMIN_PASSWORD_HASH antes de ejecutar (pbkdf2\$iterations\$salt\$hash)}"
 : "${AUTH_SIGNING_KEY:?Exporta AUTH_SIGNING_KEY antes de ejecutar}"
 
 export PORT
-export DATABASE_URL="sqlite://${DATA_DIR}/minimarket.db?mode=rwc"
+export DATABASE_URL="${DATABASE_URL:-postgresql://devuser:87acc01c1f11bbc7f226274ec5924291cc452e2ebef411d1@localhost:5432/boom_market}"
 export UPLOADS_DIR
 
 cd "$PROJECT_DIR/backend"

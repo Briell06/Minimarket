@@ -6,8 +6,8 @@ CREATE TABLE IF NOT EXISTS catalog_sessions (
     slug TEXT NOT NULL UNIQUE,
     name TEXT NOT NULL,
     description TEXT NOT NULL DEFAULT '',
-    sort_order INTEGER NOT NULL DEFAULT 0,
-    visible INTEGER NOT NULL DEFAULT 1,
+    sort_order BIGINT NOT NULL DEFAULT 0,
+    visible BOOLEAN NOT NULL DEFAULT TRUE,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );

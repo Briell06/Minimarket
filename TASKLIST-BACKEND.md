@@ -1,6 +1,6 @@
 # Tasklist — Backend
 
-> Dueño: **Jorge** · Stack: Rust 2021 + Axum 0.7 + SQLx (SQLite) · Código portado de Jenny `0023e2e`.
+> Dueño: **Jorge** · Stack: Rust 2021 + Axum 0.8 + SQLx (PostgreSQL) · Código portado de Jenny `0023e2e`.
 > Regla de oro: el backend actual está **probado en producción** (JEN STUDIO). Todo cambio pasa por `./tests/run-all.sh` en verde.
 
 ## Hecho (20 dic 2026) — Fase 0

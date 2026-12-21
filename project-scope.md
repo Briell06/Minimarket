@@ -46,8 +46,8 @@ We will develop a web application using modern web technologies that provides a 
 - Tanstack Start for the frontend framework to build a dynamic and interactive user interface.
 - Tanstack Query for efficient data fetching and state management.
 - Rust for backend development to ensure performance and security, mainly using Axum.
-- drizzle ORM for database management and interactions.
-- PostgreSQL as the database to store user information, product details, and order history.
+- SQLx in the Rust backend for direct PostgreSQL queries and migrations (the frontend has no ORM and talks only to the backend API).
+- PostgreSQL as the single database to store user information, product details, and order history.
 - Zod for input validation to ensure data integrity and prevent invalid data submissions.
 - Zustand for state management to handle application state effectively, like in the shopping cart section.
 - View Transitions for smooth navigation and transitions between different pages and components.

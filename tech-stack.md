@@ -20,7 +20,7 @@
 |-------|------------|---------|
 | Runtime | [Rust](https://www.rust-lang.org/) | Backend language for performance and security |
 | Framework | [Axum](https://docs.rs/axum/latest/axum/) | Web framework for building APIs and server routes |
-| ORM | [Drizzle ORM](https://orm.drizzle.team/) | Type-safe database interactions and migrations |
+| Database access | [SQLx](https://github.com/launchbadge/sqlx) | Async PostgreSQL queries and versioned migrations (backend only) |
 | Database | [PostgreSQL](https://www.postgresql.org/) | Relational database for users, products, categories, orders |
 | Auth | [Clerk](https://clerk.com/) | User authentication, login/signup, session management |
 
