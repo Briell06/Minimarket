@@ -1,4 +1,34 @@
-# Mini-Market E-Commerce
+# boommarket — Mini-Market E-Commerce
+
+## Product Identity
+
+- **Name**: boommarket
+- **Frontend language**: Spanish (all UI copy, labels, messages). Code, identifiers, and API fields stay in English.
+- **Reference images**: the `images/` folder holds reference material (color references, placeholders, inspiration). It is **gitignored** — local only, never committed.
+
+## Brand & Design
+
+Warm, earthy, natural palette. The hex values below are the assigned roles derived from the provided reference palette; exact shades can be fine-tuned but should stay close to these.
+
+| Role                 | Hex       | Usage                                                        |
+| -------------------- | --------- | ------------------------------------------------------------ |
+| Primary              | `#373D20` | Deep forest green — brand, navbar, primary buttons           |
+| Primary foreground   | `#F4E9D7` | Cream text/icons on primary                                  |
+| Secondary            | `#717744` | Olive green — secondary buttons, tags, accents               |
+| Accent (CTA)         | `#AB6221` | Caramel/amber — add-to-cart, checkout, key calls to action   |
+| Accent foreground    | `#F4E9D7` | Cream text/icons on accent                                   |
+| Destructive          | `#701019` | Deep red — errors, delete/destructive actions                |
+| Background           | `#F4E9D7` | Warm cream page background                                   |
+| Card / surface       | `#E8E1D7` | Cards, panels, raised surfaces                               |
+| Muted surface        | `#D9CAB3` | Subtle fills, hover states, input backgrounds                |
+| Border               | `#B49F8B` | Taupe borders, dividers, outlines                            |
+| Foreground (text)    | `#0E1C0C` | Near-black green — body text, headings                       |
+| Muted foreground     | `#5C3A2B` | Brown — secondary text, captions, placeholders               |
+| Success              | `#4D651A` | Forest green — success states, in-stock badges               |
+| Warning / promo      | `#D39F61` | Tan/gold — warnings, highlights                              |
+| Discount badge       | `#F4E2A5` | Pale yellow — discount/original-price badges, sale highlights |
+| Info / highlight     | `#B3543C` | Terracotta — info badges, featured highlights                |
+| Brand alt (premium)  | `#5B0F1A` | Burgundy — optional premium/hero accents                     |
 
 ## Problem
 

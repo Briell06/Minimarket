@@ -19,6 +19,9 @@ frontend/*.tsbuildinfo
 uploads/
 backend/uploads/
 
+# Imagenes de referencia (paletas, placeholders, etc.) — locales, no al repo
+images/
+
 # Python
 __pycache__/
 
