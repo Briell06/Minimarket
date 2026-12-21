@@ -21,6 +21,7 @@ import type {
 	ProductImage,
 	ProductVariant,
 } from "#/lib/api-types";
+import { useCartStore } from "#/lib/cart-store";
 import { formatPrice } from "#/lib/format";
 import { emptyProductSearch } from "#/lib/product-search";
 import {
@@ -464,6 +465,7 @@ function ProductDetail({ product }: { product: Product }) {
 	const [selectedImageId, setSelectedImageId] = useState(images[0]?.id ?? "");
 	const [quantity, setQuantity] = useState(1);
 	const [added, setAdded] = useState(false);
+	const addItem = useCartStore((state) => state.addItem);
 
 	const selectedImage =
 		images.find((image) => image.id === selectedImageId) ?? images[0];
@@ -691,7 +693,27 @@ function ProductDetail({ product }: { product: Product }) {
 							size="xl"
 							className="font-semibold"
 							disabled={!canBuy}
-							onClick={() => setAdded(true)}
+							onClick={() => {
+								if (!selectedVariant || !canBuy) {
+									return;
+								}
+								addItem(
+									{
+										productId: product.id,
+										variantId: selectedVariant.id,
+										slug: product.slug,
+										name: product.name,
+										size: selectedVariant.size,
+										color: selectedVariant.color,
+										unitPriceCents: Math.round(displayPrice * 100),
+										imageUrl:
+											selectedImage?.thumbUrl ?? selectedImage?.url ?? null,
+										stockQuantity: selectedVariant.stockQuantity,
+									},
+									quantity,
+								);
+								setAdded(true);
+							}}
 						>
 							{added ? (
 								<>

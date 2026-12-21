@@ -5,6 +5,7 @@ import type { MouseEventHandler } from "react";
 import { useState } from "react";
 import { z } from "zod";
 import HeaderUser from "#/integrations/clerk/header-user";
+import { useCartItemCount } from "#/lib/cart-store";
 import { emptyProductSearch } from "#/lib/product-search";
 import { cn } from "#/lib/utils";
 import { Badge } from "./ui/badge";
@@ -46,10 +47,6 @@ const searchFormSchema = z.object({
 });
 
 type NavigationItem = (typeof navigationItems)[number];
-
-interface NavbarProps {
-	cartItemCount?: number;
-}
 
 interface NavigationLinkProps {
 	item: NavigationItem;
@@ -209,8 +206,9 @@ function SearchForm({ id, className, onSubmitted }: SearchFormProps) {
 	);
 }
 
-export function Navbar({ cartItemCount = 0 }: NavbarProps) {
+export function Navbar() {
 	const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+	const cartItemCount = useCartItemCount();
 	const itemCount = Math.max(0, Math.floor(cartItemCount));
 	const cartLabel =
 		itemCount === 0
@@ -302,6 +300,7 @@ export function Navbar({ cartItemCount = 0 }: NavbarProps) {
 							<span className="hidden sm:inline">Carrito</span>
 							{itemCount > 0 && (
 								<Badge
+									variant="destructive"
 									aria-hidden="true"
 									className="pointer-events-none absolute -top-2 -right-2"
 								>
