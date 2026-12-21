@@ -1,5 +1,5 @@
 use axum::{http::HeaderMap, http::StatusCode};
-use sqlx::{query, query_as, Row, SqlitePool};
+use sqlx::{query, query_as, AssertSqlSafe, Row, SqlitePool};
 use std::collections::HashMap;
 use std::path::Path;
 
@@ -26,7 +26,8 @@ pub async fn product_views(
     let lista = placeholders(ids.len());
 
     let sql_variantes = format!("SELECT id, product_id, size, color, sku, price_override_cents, stock_quantity, is_active FROM product_variants WHERE product_id IN ({lista}) ORDER BY product_id, size, color");
-    let mut consulta_variantes = query_as::<_, VariantRow>(&sql_variantes);
+    // Audited: the only dynamic part is the `?` placeholder list; all data is bound.
+    let mut consulta_variantes = query_as::<_, VariantRow>(AssertSqlSafe(sql_variantes.as_str()));
     for id in &ids { consulta_variantes = consulta_variantes.bind(id); }
     let mut variantes: HashMap<String, Vec<crate::models::VariantView>> = HashMap::new();
     for fila in consulta_variantes.fetch_all(&state.db).await? {
@@ -39,7 +40,7 @@ pub async fn product_views(
     }
 
     let sql_imagenes = format!("SELECT id, product_id, blob_key, content_type, size_bytes, sort_order, alt_text, variant_id FROM product_images WHERE product_id IN ({lista}) ORDER BY product_id, sort_order");
-    let mut consulta_imagenes = query_as::<_, ImageRow>(&sql_imagenes);
+    let mut consulta_imagenes = query_as::<_, ImageRow>(AssertSqlSafe(sql_imagenes.as_str()));
     for id in &ids { consulta_imagenes = consulta_imagenes.bind(id); }
     let mut imagenes: HashMap<String, Vec<crate::models::ImageView>> = HashMap::new();
     for fila in consulta_imagenes.fetch_all(&state.db).await? {
@@ -55,12 +56,12 @@ pub async fn product_views(
     }
 
     let sql_sesiones = format!("SELECT id, session_id FROM products WHERE id IN ({lista})");
-    let mut consulta_sesiones = query_as::<_, (String, Option<String>)>(&sql_sesiones);
+    let mut consulta_sesiones = query_as::<_, (String, Option<String>)>(AssertSqlSafe(sql_sesiones.as_str()));
     for id in &ids { consulta_sesiones = consulta_sesiones.bind(id); }
     let sesiones: HashMap<String, Option<String>> = consulta_sesiones.fetch_all(&state.db).await?.into_iter().collect();
 
     let sql_premium = format!("SELECT product_id, tagline, composition, fabric_weight_gsm, origin, care, tests, story, limited_units FROM product_premium WHERE product_id IN ({lista})");
-    let mut consulta_premium = query_as::<_, PremiumRow>(&sql_premium);
+    let mut consulta_premium = query_as::<_, PremiumRow>(AssertSqlSafe(sql_premium.as_str()));
     for id in &ids { consulta_premium = consulta_premium.bind(id); }
     let mut fichas: HashMap<String, crate::models::PremiumView> = HashMap::new();
     for fila in consulta_premium.fetch_all(&state.db).await? {

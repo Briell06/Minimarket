@@ -1,12 +1,17 @@
 use axum::http::HeaderMap;
 use base64::{engine::general_purpose::STANDARD as B64, Engine};
 use chrono::Utc;
-use hmac::{Hmac, Mac};
+use hmac::{Hmac, KeyInit, Mac};
 use pbkdf2::pbkdf2_hmac;
 use serde::{Deserialize, Serialize};
 use sha2::Sha256;
 use sqlx::{FromRow, SqliteConnection};
-use std::{collections::HashMap, env, path::PathBuf, sync::{Arc, Mutex}};
+use std::{
+    collections::HashMap,
+    env,
+    path::PathBuf,
+    sync::{Arc, Mutex},
+};
 use subtle::ConstantTimeEq;
 
 type HmacSha256 = Hmac<Sha256>;
@@ -34,27 +39,39 @@ pub struct LoginThrottle {
 
 impl LoginThrottle {
     pub fn new() -> Self {
-        Self { failed: Arc::new(Mutex::new(HashMap::new())) }
+        Self {
+            failed: Arc::new(Mutex::new(HashMap::new())),
+        }
     }
 
     pub fn blocked(&self, key: &str) -> bool {
-        let Ok(mut map) = self.failed.lock() else { return false };
+        let Ok(mut map) = self.failed.lock() else {
+            return false;
+        };
         let now = Utc::now().timestamp();
         let entry = map.entry(key.to_string()).or_insert((0, now));
-        if now - entry.1 > WINDOW_SECONDS { *entry = (0, now); }
+        if now - entry.1 > WINDOW_SECONDS {
+            *entry = (0, now);
+        }
         entry.0 >= MAX_FAILED
     }
 
     pub fn register_failure(&self, key: &str) {
-        let Ok(mut map) = self.failed.lock() else { return };
+        let Ok(mut map) = self.failed.lock() else {
+            return;
+        };
         let now = Utc::now().timestamp();
         let entry = map.entry(key.to_string()).or_insert((0, now));
-        if now - entry.1 > WINDOW_SECONDS { *entry = (0, now); }
+        if now - entry.1 > WINDOW_SECONDS {
+            *entry = (0, now);
+        }
         entry.0 += 1;
     }
 
     pub fn clear(&self, key: &str) {
-        let Ok(mut map) = self.failed.lock() else { return };
+        let Ok(mut map) = self.failed.lock() else {
+            return;
+        };
         map.remove(key);
     }
 }
@@ -75,11 +92,19 @@ pub struct ErrorBody {
 }
 
 pub fn bad(message: &str) -> (axum::http::StatusCode, axum::Json<ErrorBody>) {
-    (axum::http::StatusCode::BAD_REQUEST, axum::Json(ErrorBody { request: message.into() }))
+    (
+        axum::http::StatusCode::BAD_REQUEST,
+        axum::Json(ErrorBody {
+            request: message.into(),
+        }),
+    )
 }
 
 pub fn conflict(message: String) -> (axum::http::StatusCode, axum::Json<ErrorBody>) {
-    (axum::http::StatusCode::CONFLICT, axum::Json(ErrorBody { request: message }))
+    (
+        axum::http::StatusCode::CONFLICT,
+        axum::Json(ErrorBody { request: message }),
+    )
 }
 
 pub fn is_unique(err: &sqlx::Error) -> bool {
@@ -92,7 +117,11 @@ pub fn now() -> String {
 
 /// El dinero se guarda en centimos enteros.
 pub fn to_cents(value: f64) -> i64 {
-    if value.is_finite() { (value * 100.0).round() as i64 } else { 0 }
+    if value.is_finite() {
+        (value * 100.0).round() as i64
+    } else {
+        0
+    }
 }
 
 pub fn from_cents(cents: i64) -> f64 {
@@ -109,10 +138,21 @@ pub fn env_or(name: &str, default: &str) -> String {
 
 pub fn valid_password(candidate: &str, encoded: &str) -> bool {
     let parts: Vec<_> = encoded.split('$').collect();
-    if parts.len() != 4 || parts[0] != "pbkdf2" { return false; }
-    let iterations = match parts[1].parse::<u32>() { Ok(v) => v, Err(_) => return false };
-    let salt = match B64.decode(parts[2]) { Ok(v) => v, Err(_) => return false };
-    let expected = match B64.decode(parts[3]) { Ok(v) => v, Err(_) => return false };
+    if parts.len() != 4 || parts[0] != "pbkdf2" {
+        return false;
+    }
+    let iterations = match parts[1].parse::<u32>() {
+        Ok(v) => v,
+        Err(_) => return false,
+    };
+    let salt = match B64.decode(parts[2]) {
+        Ok(v) => v,
+        Err(_) => return false,
+    };
+    let expected = match B64.decode(parts[3]) {
+        Ok(v) => v,
+        Err(_) => return false,
+    };
     let mut actual = vec![0u8; expected.len()];
     pbkdf2_hmac::<Sha256>(candidate.as_bytes(), &salt, iterations, &mut actual);
     actual.ct_eq(&expected).into()
@@ -127,14 +167,34 @@ pub fn token(state: &AppState) -> String {
 }
 
 pub fn is_admin(state: &AppState, headers: &HeaderMap) -> bool {
-    let Some(value) = headers.get(axum::http::header::AUTHORIZATION).and_then(|v| v.to_str().ok()) else { return false };
-    let Some(raw) = value.strip_prefix("Bearer ").or_else(|| value.strip_prefix("bearer ")) else { return false };
-    let Some((payload, signature)) = raw.split_once('.') else { return false };
+    let Some(value) = headers
+        .get(axum::http::header::AUTHORIZATION)
+        .and_then(|v| v.to_str().ok())
+    else {
+        return false;
+    };
+    let Some(raw) = value
+        .strip_prefix("Bearer ")
+        .or_else(|| value.strip_prefix("bearer "))
+    else {
+        return false;
+    };
+    let Some((payload, signature)) = raw.split_once('.') else {
+        return false;
+    };
     let mut parts = payload.split('|');
-    if parts.next() != Some("admin") { return false; }
-    let Ok(expiry) = parts.next().unwrap_or_default().parse::<i64>() else { return false };
-    if parts.next().is_some() || expiry <= Utc::now().timestamp() { return false; }
-    let Ok(expected) = B64.decode(signature) else { return false };
+    if parts.next() != Some("admin") {
+        return false;
+    }
+    let Ok(expiry) = parts.next().unwrap_or_default().parse::<i64>() else {
+        return false;
+    };
+    if parts.next().is_some() || expiry <= Utc::now().timestamp() {
+        return false;
+    }
+    let Ok(expected) = B64.decode(signature) else {
+        return false;
+    };
     let mut mac = HmacSha256::new_from_slice(state.signing_key.as_bytes()).expect("valid HMAC key");
     mac.update(payload.as_bytes());
     mac.verify_slice(&expected).is_ok()
@@ -349,7 +409,11 @@ pub async fn product_view(
     product: ProductRow,
     base: &str,
 ) -> Result<ProductView, sqlx::Error> {
-    crate::db::product_views(state, vec![product], base).await?.into_iter().next().ok_or(sqlx::Error::RowNotFound)
+    crate::db::product_views(state, vec![product], base)
+        .await?
+        .into_iter()
+        .next()
+        .ok_or(sqlx::Error::RowNotFound)
 }
 
 // ---------------------------------------------------------------------------
@@ -490,7 +554,9 @@ pub fn slugify(value: &str) -> String {
             other => other,
         };
         if ch.is_ascii_alphanumeric() {
-            if pending_dash && !out.is_empty() { out.push('-'); }
+            if pending_dash && !out.is_empty() {
+                out.push('-');
+            }
             pending_dash = false;
             out.push(ch);
         } else {
@@ -502,7 +568,11 @@ pub fn slugify(value: &str) -> String {
 
 #[allow(clippy::explicit_auto_deref)]
 pub async fn slug_unico(conn: &mut SqliteConnection, base: &str) -> Result<String, sqlx::Error> {
-    let base = if base.trim().is_empty() { "producto" } else { base };
+    let base = if base.trim().is_empty() {
+        "producto"
+    } else {
+        base
+    };
     let mut candidato = base.to_string();
     let mut sufijo = 1u32;
     loop {
@@ -510,17 +580,24 @@ pub async fn slug_unico(conn: &mut SqliteConnection, base: &str) -> Result<Strin
             .bind(&candidato)
             .fetch_optional(&mut *conn)
             .await?;
-        if existe.is_none() { return Ok(candidato); }
+        if existe.is_none() {
+            return Ok(candidato);
+        }
         sufijo += 1;
         candidato = format!("{}-{}", base, sufijo);
     }
 }
 
 pub fn sniff_image(bytes: &[u8]) -> Option<&'static str> {
-    if bytes.starts_with(&[0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a]) { Some("image/png") }
-    else if bytes.starts_with(&[0xff, 0xd8, 0xff]) { Some("image/jpeg") }
-    else if bytes.len() > 12 && bytes.starts_with(b"RIFF") && &bytes[8..12] == b"WEBP" { Some("image/webp") }
-    else { None }
+    if bytes.starts_with(&[0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a]) {
+        Some("image/png")
+    } else if bytes.starts_with(&[0xff, 0xd8, 0xff]) {
+        Some("image/jpeg")
+    } else if bytes.len() > 12 && bytes.starts_with(b"RIFF") && &bytes[8..12] == b"WEBP" {
+        Some("image/webp")
+    } else {
+        None
+    }
 }
 
 pub const MAX_SIDE: u32 = 12_000;
@@ -535,7 +612,10 @@ pub fn image_dimensions(bytes: &[u8]) -> Option<(u32, u32)> {
     if bytes.len() > 4 && bytes.starts_with(&[0xff, 0xd8, 0xff]) {
         let mut i = 2;
         while i + 9 < bytes.len() {
-            if bytes[i] != 0xff { i += 1; continue; }
+            if bytes[i] != 0xff {
+                i += 1;
+                continue;
+            }
             let marker = bytes[i + 1];
             if (0xc0..=0xcf).contains(&marker) && !matches!(marker, 0xc4 | 0xc8 | 0xcc) {
                 let height = u16::from_be_bytes([bytes[i + 5], bytes[i + 6]]) as u32;
@@ -543,43 +623,89 @@ pub fn image_dimensions(bytes: &[u8]) -> Option<(u32, u32)> {
                 return Some((width, height));
             }
             let length = u16::from_be_bytes([bytes[i + 2], bytes[i + 3]]) as usize;
-            if length < 2 { return None; }
+            if length < 2 {
+                return None;
+            }
             i += 2 + length;
         }
     }
     None
 }
 
-pub fn validar_imagen(bytes: &[u8]) -> Result<&'static str, (axum::http::StatusCode, axum::Json<ErrorBody>)> {
-    if bytes.is_empty() { return Err(bad("No se recibio ningun fichero. El campo debe llamarse \"file\".")) }
-    if bytes.len() > MAX_UPLOAD {
-        return Err((axum::http::StatusCode::PAYLOAD_TOO_LARGE, axum::Json(ErrorBody { request: format!("La imagen supera el limite de {} MB.", MAX_UPLOAD / 1024 / 1024) })));
+pub fn validar_imagen(
+    bytes: &[u8],
+) -> Result<&'static str, (axum::http::StatusCode, axum::Json<ErrorBody>)> {
+    if bytes.is_empty() {
+        return Err(bad(
+            "No se recibio ningun fichero. El campo debe llamarse \"file\".",
+        ));
     }
-    let content_type = sniff_image(bytes).ok_or_else(|| bad("El fichero no es una imagen JPG, PNG o WebP valida."))?;
+    if bytes.len() > MAX_UPLOAD {
+        return Err((
+            axum::http::StatusCode::PAYLOAD_TOO_LARGE,
+            axum::Json(ErrorBody {
+                request: format!(
+                    "La imagen supera el limite de {} MB.",
+                    MAX_UPLOAD / 1024 / 1024
+                ),
+            }),
+        ));
+    }
+    let content_type = sniff_image(bytes)
+        .ok_or_else(|| bad("El fichero no es una imagen JPG, PNG o WebP valida."))?;
     if let Some((width, height)) = image_dimensions(bytes) {
-        if width > MAX_SIDE || height > MAX_SIDE || u64::from(width) * u64::from(height) > MAX_PIXELS {
+        if width > MAX_SIDE
+            || height > MAX_SIDE
+            || u64::from(width) * u64::from(height) > MAX_PIXELS
+        {
             return Err(bad(&format!("La imagen es de {}x{} px. El maximo son {} px de lado y {} megapixeles. Bajala de tamano antes de subirla.", width, height, MAX_SIDE, MAX_PIXELS / 1_000_000)));
         }
     }
     Ok(content_type)
 }
 
-pub fn multipart_error(err: &axum::extract::multipart::MultipartError) -> (axum::http::StatusCode, axum::Json<ErrorBody>) {
+pub fn multipart_error(
+    err: &axum::extract::multipart::MultipartError,
+) -> (axum::http::StatusCode, axum::Json<ErrorBody>) {
     if err.status() == axum::http::StatusCode::PAYLOAD_TOO_LARGE {
-        return (axum::http::StatusCode::PAYLOAD_TOO_LARGE, axum::Json(ErrorBody { request: format!("La imagen supera el limite de {} MB.", MAX_UPLOAD / 1024 / 1024) }));
+        return (
+            axum::http::StatusCode::PAYLOAD_TOO_LARGE,
+            axum::Json(ErrorBody {
+                request: format!(
+                    "La imagen supera el limite de {} MB.",
+                    MAX_UPLOAD / 1024 / 1024
+                ),
+            }),
+        );
     }
     bad("No se pudo leer la subida. Comprueba que sea un fichero JPG, PNG o WebP.")
 }
 
-pub fn validar_premium(p: &PremiumInput) -> Result<(), (axum::http::StatusCode, axum::Json<ErrorBody>)> {
+pub fn validar_premium(
+    p: &PremiumInput,
+) -> Result<(), (axum::http::StatusCode, axum::Json<ErrorBody>)> {
     if let Some(items) = &p.composition {
-        if items.iter().any(|i| i.fiber.trim().is_empty()) { return Err(bad("Cada fibra necesita un nombre.")); }
-        if items.iter().any(|i| i.percent < 0 || i.percent > 100) { return Err(bad("Cada fibra debe estar entre 0 y 100 %.")); }
+        if items.iter().any(|i| i.fiber.trim().is_empty()) {
+            return Err(bad("Cada fibra necesita un nombre."));
+        }
+        if items.iter().any(|i| i.percent < 0 || i.percent > 100) {
+            return Err(bad("Cada fibra debe estar entre 0 y 100 %."));
+        }
         let total: i64 = items.iter().map(|i| i.percent).sum();
-        if !items.is_empty() && total != 100 { return Err(bad("La composicion debe sumar 100 %.")); }
+        if !items.is_empty() && total != 100 {
+            return Err(bad("La composicion debe sumar 100 %."));
+        }
     }
-    if let Some(gsm) = p.fabric_weight_gsm { if gsm <= 0 { return Err(bad("El gramaje debe ser mayor que 0.")); } }
-    if let Some(units) = p.limited_units { if units < 0 { return Err(bad("Las unidades limitadas no pueden ser negativas.")); } }
+    if let Some(gsm) = p.fabric_weight_gsm {
+        if gsm <= 0 {
+            return Err(bad("El gramaje debe ser mayor que 0."));
+        }
+    }
+    if let Some(units) = p.limited_units {
+        if units < 0 {
+            return Err(bad("Las unidades limitadas no pueden ser negativas."));
+        }
+    }
     Ok(())
 }
 
@@ -588,9 +714,12 @@ pub async fn guardar_premium(
     product_id: &str,
     p: &PremiumInput,
 ) -> Result<(), sqlx::Error> {
-    let composition = serde_json::to_string(&p.composition.clone().unwrap_or_default()).unwrap_or_else(|_| "[]".to_string());
-    let care = serde_json::to_string(&p.care.clone().unwrap_or_default()).unwrap_or_else(|_| "[]".to_string());
-    let tests = serde_json::to_string(&p.tests.clone().unwrap_or_default()).unwrap_or_else(|_| "[]".to_string());
+    let composition = serde_json::to_string(&p.composition.clone().unwrap_or_default())
+        .unwrap_or_else(|_| "[]".to_string());
+    let care = serde_json::to_string(&p.care.clone().unwrap_or_default())
+        .unwrap_or_else(|_| "[]".to_string());
+    let tests = serde_json::to_string(&p.tests.clone().unwrap_or_default())
+        .unwrap_or_else(|_| "[]".to_string());
     sqlx::query("INSERT INTO product_premium (product_id, tagline, composition, fabric_weight_gsm, origin, care, tests, story, limited_units, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?) ON CONFLICT(product_id) DO UPDATE SET tagline=excluded.tagline, composition=excluded.composition, fabric_weight_gsm=excluded.fabric_weight_gsm, origin=excluded.origin, care=excluded.care, tests=excluded.tests, story=excluded.story, limited_units=excluded.limited_units, updated_at=excluded.updated_at")
         .bind(product_id)
         .bind(p.tagline.as_deref().unwrap_or("").trim())
