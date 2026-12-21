@@ -215,6 +215,11 @@ export function useProduct(id: string, enabled = true) {
 	});
 }
 
+export function useSuspenseProduct(id: string) {
+	const fetchProduct = useServerFn(getProduct);
+	return useSuspenseQuery(productQueryOptions(id, fetchProduct));
+}
+
 export function useSessions() {
 	const fetchSessions = useServerFn(getSessions);
 	return useQuery(sessionsQueryOptions(fetchSessions));
