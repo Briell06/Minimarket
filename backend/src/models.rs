@@ -151,6 +151,8 @@ pub struct ProductRow {
     pub name: String,
     pub description: String,
     pub base_price_cents: i64,
+    #[sqlx(default)]
+    pub original_price_cents: Option<i64>,
     pub published: bool,
     pub is_premium: bool,
     pub premium_rank: Option<i64>,
@@ -158,6 +160,18 @@ pub struct ProductRow {
     pub updated_at: String,
     #[sqlx(default)]
     pub session_id: Option<String>,
+}
+
+#[allow(dead_code)]
+#[derive(Serialize, FromRow)]
+pub struct UserRow {
+    pub id: String,
+    pub clerk_id: Option<String>,
+    pub email: String,
+    pub name: String,
+    pub role: String,
+    pub created_at: String,
+    pub updated_at: String,
 }
 
 #[derive(Serialize, FromRow)]
@@ -312,6 +326,8 @@ pub struct ProductView {
     pub description: String,
     #[serde(rename = "basePrice")]
     pub base_price: f64,
+    #[serde(rename = "originalPrice", skip_serializing_if = "Option::is_none")]
+    pub original_price: Option<f64>,
     pub published: bool,
     #[serde(rename = "isPremium")]
     pub is_premium: bool,
@@ -363,6 +379,8 @@ pub struct ProductInput {
     pub slug: Option<String>,
     #[serde(rename = "basePrice")]
     pub base_price: f64,
+    #[serde(rename = "originalPrice", default)]
+    pub original_price: Option<f64>,
     pub published: bool,
     #[serde(rename = "isPremium", default)]
     pub is_premium: bool,

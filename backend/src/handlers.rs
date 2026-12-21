@@ -59,7 +59,7 @@ pub async fn list_products(
     let page = query.page.unwrap_or(1).clamp(1, 10_000);
     let page_size = query.page_size.unwrap_or(24).clamp(1, 60);
     let select_sql = format!(
-        "SELECT p.id, p.slug, p.name, p.description, p.base_price_cents, p.published, p.is_premium, p.premium_rank, p.created_at, p.updated_at FROM products p WHERE {where_sql} ORDER BY p.is_premium DESC, COALESCE(p.premium_rank, 999999), p.created_at DESC, p.id LIMIT ? OFFSET ?");
+        "SELECT p.id, p.slug, p.name, p.description, p.base_price_cents, p.original_price_cents, p.published, p.is_premium, p.premium_rank, p.created_at, p.updated_at FROM products p WHERE {where_sql} ORDER BY p.is_premium DESC, COALESCE(p.premium_rank, 999999), p.created_at DESC, p.id LIMIT ? OFFSET ?");
     let mut consulta = query_as::<_, ProductRow>(&select_sql)
         .bind(buscar).bind(buscar).bind(buscar).bind(talla).bind(talla).bind(color).bind(color);
     for sesion in &sesiones { consulta = consulta.bind(sesion); }
@@ -74,7 +74,7 @@ pub async fn list_premium(
     State(state): State<AppState>,
     headers: HeaderMap,
 ) -> Result<Json<serde_json::Value>, StatusCode> {
-    let filas = query_as::<_, ProductRow>("SELECT id, slug, name, description, base_price_cents, published, is_premium, premium_rank, created_at, updated_at FROM products WHERE published = 1 AND is_premium = 1 ORDER BY COALESCE(premium_rank, 999999), created_at DESC")
+    let filas = query_as::<_, ProductRow>("SELECT id, slug, name, description, base_price_cents, original_price_cents, published, is_premium, premium_rank, created_at, updated_at FROM products WHERE published = 1 AND is_premium = 1 ORDER BY COALESCE(premium_rank, 999999), created_at DESC")
         .fetch_all(&state.db).await.map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     let base = format!("{}://{}", crate::models::env_or("PUBLIC_SCHEME", "http"), headers.get("host").and_then(|v| v.to_str().ok()).unwrap_or("localhost"));
     let items = product_views(&state, filas, &base).await.map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
@@ -86,7 +86,7 @@ pub async fn get_product(
     headers: HeaderMap,
     Path(id): Path<String>,
 ) -> Result<impl IntoResponse, StatusCode> {
-    let product = query_as::<_, ProductRow>("SELECT id, slug, name, description, base_price_cents, published, is_premium, premium_rank, created_at, updated_at FROM products WHERE id = ? AND published = 1")
+    let product = query_as::<_, ProductRow>("SELECT id, slug, name, description, base_price_cents, original_price_cents, published, is_premium, premium_rank, created_at, updated_at FROM products WHERE id = ? AND published = 1")
         .bind(id).fetch_optional(&state.db).await.map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     let Some(product) = product else { return Ok(StatusCode::NOT_FOUND.into_response()) };
     let base = format!("{}://{}", crate::models::env_or("PUBLIC_SCHEME", "http"), headers.get("host").and_then(|v| v.to_str().ok()).unwrap_or("localhost"));
@@ -154,7 +154,7 @@ pub async fn admin_products(
     headers: HeaderMap,
 ) -> Result<impl IntoResponse, StatusCode> {
     if !is_admin(&state, &headers) { return Ok(StatusCode::UNAUTHORIZED.into_response()) }
-    let products = query_as::<_, ProductRow>("SELECT id, slug, name, description, base_price_cents, published, is_premium, premium_rank, created_at, updated_at FROM products ORDER BY created_at DESC")
+    let products = query_as::<_, ProductRow>("SELECT id, slug, name, description, base_price_cents, original_price_cents, published, is_premium, premium_rank, created_at, updated_at FROM products ORDER BY created_at DESC")
         .fetch_all(&state.db).await.map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     let base = format!("{}://{}", crate::models::env_or("PUBLIC_SCHEME", "http"), headers.get("host").and_then(|v| v.to_str().ok()).unwrap_or("localhost"));
     let mut result = Vec::new();
@@ -178,8 +178,8 @@ pub async fn create_product(
     let base_slug = req.slug.as_deref().map(slugify).filter(|s| !s.is_empty()).unwrap_or_else(|| slugify(&req.name));
     let mut tx = state.db.begin().await.map_err(|e| { tracing::error!(error = %e, "operacion fallida"); bad("Database error") })?;
     let slug = slug_unico(&mut *tx, &base_slug).await.map_err(|e| { tracing::error!(error = %e, "operacion fallida"); bad("Database error") })?;
-    query("INSERT INTO products (id,slug,name,description,base_price_cents,published,is_premium,premium_rank,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)")
-        .bind(&id).bind(&slug).bind(req.name.trim()).bind(req.description.unwrap_or_default().trim()).bind(to_cents(req.base_price)).bind(req.published).bind(req.is_premium).bind(req.premium_rank).bind(&timestamp).bind(&timestamp)
+    query("INSERT INTO products (id,slug,name,description,base_price_cents,original_price_cents,published,is_premium,premium_rank,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)")
+        .bind(&id).bind(&slug).bind(req.name.trim()).bind(req.description.unwrap_or_default().trim()).bind(to_cents(req.base_price)).bind(req.original_price.map(to_cents)).bind(req.published).bind(req.is_premium).bind(req.premium_rank).bind(&timestamp).bind(&timestamp)
         .execute(&mut *tx).await.map_err(|e| if is_unique(&e) { conflict(format!("El identificador \"{}\" ya está en uso. Cambia el identificador; el nombre puede repetirse.", slug)) } else { tracing::error!(error = %e, "no se pudo crear el producto"); let detalle = match &e { sqlx::Error::Database(db) => db.message().to_string(), _ => e.to_string() }; bad(&format!("No se pudo crear el producto: {detalle}")) })?;
     if let Some(p) = &req.premium {
         crate::models::guardar_premium(&mut *tx, &id, p).await.map_err(|e| { tracing::error!(error = %e, "no se pudo guardar la ficha premium"); bad("Could not save the premium sheet") })?;
@@ -203,8 +203,8 @@ pub async fn update_product(
     if req.name.trim().is_empty() || req.base_price < 0.0 { return Err(bad("Name and a non-negative price are required.")); }
     if let Some(p) = &req.premium { validar_premium(p)?; }
     let mut tx = state.db.begin().await.map_err(|e| { tracing::error!(error = %e, "operacion fallida"); bad("Database error") })?;
-    let result = query("UPDATE products SET slug=COALESCE(NULLIF(?,''),slug),name=?,description=?,base_price_cents=?,published=?,is_premium=?,premium_rank=?,updated_at=? WHERE id=?")
-        .bind(req.slug.as_deref().map(slugify).unwrap_or_default()).bind(req.name.trim()).bind(req.description.unwrap_or_default().trim()).bind(to_cents(req.base_price)).bind(req.published).bind(req.is_premium).bind(req.premium_rank).bind(now()).bind(&id)
+    let result = query("UPDATE products SET slug=COALESCE(NULLIF(?,''),slug),name=?,description=?,base_price_cents=?,original_price_cents=?,published=?,is_premium=?,premium_rank=?,updated_at=? WHERE id=?")
+        .bind(req.slug.as_deref().map(slugify).unwrap_or_default()).bind(req.name.trim()).bind(req.description.unwrap_or_default().trim()).bind(to_cents(req.base_price)).bind(req.original_price.map(to_cents)).bind(req.published).bind(req.is_premium).bind(req.premium_rank).bind(now()).bind(&id)
         .execute(&mut *tx).await.map_err(|e| { tracing::error!(error = %e, "operacion fallida"); bad("Could not update product") })?;
     if result.rows_affected() == 0 { return Ok(StatusCode::NOT_FOUND.into_response()) }
     if let Some(p) = &req.premium {

@@ -72,7 +72,9 @@ pub async fn product_views(
         let id = product.id.clone();
         crate::models::ProductView {
             id: id.clone(), slug: product.slug, name: product.name, description: product.description,
-            base_price: from_cents(product.base_price_cents), published: product.published,
+            base_price: from_cents(product.base_price_cents),
+            original_price: product.original_price_cents.map(from_cents),
+            published: product.published,
             is_premium: product.is_premium, premium_rank: product.premium_rank,
             session_id: sesiones.get(&id).cloned().flatten(),
             premium: fichas.remove(&id),
