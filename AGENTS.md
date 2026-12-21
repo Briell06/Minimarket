@@ -123,6 +123,14 @@ Minimarket/
 
 ## Conventions & Rules
 
+### Documentation & Library References (always)
+
+- **Always use the context7 MCP** to fetch up-to-date documentation whenever you work with a library, framework, SDK, API, CLI tool, or cloud service — even well-known ones (Axum, sqlx, Tokio, React, TanStack, Tailwind, Clerk, Drizzle, etc.).
+- **Do NOT rely on training data** for library APIs, options, defaults, versions, or supported features. Training data may be out of date; verify against current docs first.
+- This applies to: API syntax, configuration, version upgrades/migrations, porting between libraries/platforms, library-specific debugging, setup instructions, and CLI usage.
+- Prefer context7 over web search for library docs. If context7 has no match or errors, say what you did not check.
+- Skip context7 only for: general programming concepts, core language syntax, refactoring/reviewing code that uses only APIs already present in that code, and small helpers needing no library APIs.
+
 ### Backend
 
 - Money: always in **cents (integers)**. Never use floats for currency.
