@@ -68,11 +68,11 @@ export function ProductGallery({
           </div>
         )}
 
-        <div className="relative order-1 overflow-hidden rounded-3xl border border-primary/20 bg-primary p-2.5 shadow-[0_24px_60px_-36px_rgba(55,61,32,0.6)] sm:order-2 sm:p-3">
-          <div
-            style={{ viewTransitionName: `image-${product.id}` }}
-            className="relative aspect-4/5 w-full overflow-hidden rounded-2xl bg-muted"
-          >
+        <div
+          style={{ viewTransitionName: `image-${product.id}` }}
+          className="relative order-1 overflow-hidden rounded-3xl border border-primary/20 bg-primary p-2.5 shadow-[0_24px_60px_-36px_rgba(55,61,32,0.6)] sm:order-2 sm:p-3"
+        >
+          <div className="relative aspect-4/5 w-full overflow-hidden rounded-2xl bg-muted">
             {selectedImage ? (
               <img
                 src={selectedImage.thumbUrl ?? selectedImage.url}
