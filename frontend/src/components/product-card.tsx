@@ -51,7 +51,7 @@ export function ProductCard({ product }: ProductCardProps) {
               alt={image.altText || product.name}
               loading="lazy"
               decoding="async"
-              className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+              className="h-full w-full object-cover lg:transition-transform lg:duration-500 :lgease-out lg:group-hover:scale-[1.04]"
             />
           ) : (
             <div
