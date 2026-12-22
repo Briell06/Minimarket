@@ -1,8 +1,10 @@
 import { Link } from "@tanstack/react-router";
 import { Trash2Icon } from "lucide-react";
+import { flushSync } from "react-dom";
 import type { CartItem } from "#/lib/cart-store";
 import { MAX_CART_ITEM_QUANTITY, useCartStore } from "#/lib/cart-store";
 import { formatPriceCents } from "#/lib/format";
+import { useTransitionStore } from "#/lib/transition-store";
 import { QuantityStepper } from "./quantity-stepper";
 import { Button } from "./ui/button";
 
@@ -13,6 +15,13 @@ export interface CartItemRowProps {
 export function CartItemRow({ item }: CartItemRowProps) {
   const setItemQuantity = useCartStore((state) => state.setItemQuantity);
   const removeItem = useCartStore((state) => state.removeItem);
+  const isActive = useTransitionStore((state) => state.productId === item.productId);
+
+  function handleProductLinkClick() {
+    flushSync(() => {
+      useTransitionStore.setState({ productId: item.productId });
+    });
+  }
 
   return (
     <li>
@@ -20,9 +29,8 @@ export function CartItemRow({ item }: CartItemRowProps) {
         <Link
           to="/producto/$id"
           params={{ id: item.productId }}
-          style={{
-            viewTransitionName: `image-${item.productId}`,
-          }}
+          onClick={handleProductLinkClick}
+          style={isActive ? { viewTransitionName: `image-${item.productId}` } : undefined}
           className="group relative block aspect-4/5 w-24 shrink-0 overflow-hidden rounded-xl bg-muted focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:w-28"
         >
           {item.imageUrl ? (
@@ -49,8 +57,9 @@ export function CartItemRow({ item }: CartItemRowProps) {
               <Link
                 to="/producto/$id"
                 params={{ id: item.productId }}
+                onClick={handleProductLinkClick}
                 className="rounded-sm font-display text-lg leading-snug font-bold text-foreground underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                style={{ viewTransitionName: `name-${item.productId}` }}
+                style={isActive ? { viewTransitionName: `name-${item.productId}` } : undefined}
               >
                 {item.name}
               </Link>
@@ -61,9 +70,9 @@ export function CartItemRow({ item }: CartItemRowProps) {
             <Button
               type="button"
               variant="ghost"
-              style={{
-                viewTransitionName: `remove-from-cart-${item.productId}`,
-              }}
+              style={
+                isActive ? { viewTransitionName: `remove-from-cart-${item.productId}` } : undefined
+              }
               size="icon-xl"
               aria-label={`Quitar ${item.name} del carrito`}
               className="shrink-0 text-muted-foreground hover:text-destructive"
@@ -76,7 +85,7 @@ export function CartItemRow({ item }: CartItemRowProps) {
           <div className="mt-auto flex flex-wrap items-center justify-between gap-3">
             <QuantityStepper
               variant="compact"
-              style={{ viewTransitionName: `quantity-${item.productId}` }}
+              style={isActive ? { viewTransitionName: `quantity-${item.productId}` } : undefined}
               value={item.quantity}
               min={1}
               max={MAX_CART_ITEM_QUANTITY}
@@ -88,9 +97,7 @@ export function CartItemRow({ item }: CartItemRowProps) {
 
             <p
               className="font-display text-xl font-bold text-foreground"
-              style={{
-                viewTransitionName: `price-${item.productId}`,
-              }}
+              style={isActive ? { viewTransitionName: `price-${item.productId}` } : undefined}
             >
               {formatPriceCents(item.unitPriceCents * item.quantity)}
             </p>
