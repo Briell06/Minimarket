@@ -22,7 +22,7 @@ export function CartItemRow({ item }: CartItemRowProps) {
 					to="/producto/$id"
 					params={{ id: item.productId }}
 					style={productImageTransitionStyle(item.productId)}
-					className="group relative block aspect-4/5 w-24 shrink-0 overflow-hidden rounded-xl bg-muted focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:w-28"
+					className="view-transition-element group relative block aspect-4/5 w-24 shrink-0 overflow-hidden rounded-xl bg-muted focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:w-28"
 				>
 					{item.imageUrl ? (
 						<img
@@ -48,7 +48,7 @@ export function CartItemRow({ item }: CartItemRowProps) {
 							<Link
 								to="/producto/$id"
 								params={{ id: item.productId }}
-								className="rounded-sm font-display text-lg leading-snug font-bold text-foreground underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+								className="view-transition-element view-transition-secondary rounded-sm font-display text-lg leading-snug font-bold text-foreground underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 								style={{ viewTransitionName: `name-${item.productId}` }}
 							>
 								{item.name}
@@ -60,9 +60,6 @@ export function CartItemRow({ item }: CartItemRowProps) {
 						<Button
 							type="button"
 							variant="ghost"
-							style={{
-								viewTransitionName: `remove-from-cart-${item.productId}`,
-							}}
 							size="icon-xl"
 							aria-label={`Quitar ${item.name} del carrito`}
 							className="shrink-0 text-muted-foreground hover:text-destructive"
@@ -75,6 +72,7 @@ export function CartItemRow({ item }: CartItemRowProps) {
 					<div className="mt-auto flex flex-wrap items-center justify-between gap-3">
 						<QuantityStepper
 							variant="compact"
+							className="view-transition-element"
 							style={{ viewTransitionName: `quantity-${item.productId}` }}
 							value={item.quantity}
 							min={1}
@@ -86,7 +84,7 @@ export function CartItemRow({ item }: CartItemRowProps) {
 						/>
 
 						<p
-							className="font-display text-xl font-bold text-foreground"
+							className="view-transition-element view-transition-secondary font-display text-xl font-bold text-foreground"
 							style={{
 								viewTransitionName: `price-${item.productId}`,
 							}}

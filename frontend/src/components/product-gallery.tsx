@@ -1,10 +1,7 @@
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import type { Product, ProductImage } from "#/lib/api-types";
 import { cn } from "#/lib/utils";
-import {
-	productImageTransitionStyle,
-	productThumbnailTransitionStyle,
-} from "#/lib/view-transitions";
+import { productImageTransitionStyle } from "#/lib/view-transitions";
 import { Button } from "./ui/button";
 
 export interface ProductGalleryProps {
@@ -52,7 +49,6 @@ export function ProductGallery({
 									aria-label={`Ver imagen ${index + 1} de ${product.name}`}
 									aria-pressed={isSelected}
 									onClick={() => onSelectImage(image.id)}
-									style={productThumbnailTransitionStyle(product.id, image.id)}
 									className={cn(
 										"relative aspect-4/5 w-16 shrink-0 overflow-hidden rounded-xl border-2 bg-muted transition-[border-color,opacity] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:w-full",
 										isSelected
@@ -75,7 +71,7 @@ export function ProductGallery({
 
 				<div className="relative order-1 overflow-hidden rounded-3xl border border-primary/20 bg-primary p-2.5 shadow-[0_24px_60px_-36px_rgba(55,61,32,0.6)] sm:order-2 sm:p-3">
 					<div
-						className="relative aspect-4/5 w-full overflow-hidden rounded-2xl bg-muted"
+						className="view-transition-element relative aspect-4/5 w-full overflow-hidden rounded-2xl bg-muted"
 						style={productImageTransitionStyle(product.id)}
 					>
 						{selectedImage ? (
