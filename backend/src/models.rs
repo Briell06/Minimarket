@@ -434,6 +434,7 @@ pub struct ProductQuery {
     pub page: Option<i64>,
     pub page_size: Option<i64>,
     pub tier: Option<String>,
+    pub offers: Option<bool>,
 }
 
 #[derive(Deserialize)]

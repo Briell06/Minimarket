@@ -54,6 +54,9 @@ export function productFiltersFromSearch(
 	if (search.tier) {
 		filters.tier = search.tier;
 	}
+	if (search.ofertas) {
+		filters.offers = true;
+	}
 	if (search.pageSize) {
 		filters.pageSize = search.pageSize;
 	}

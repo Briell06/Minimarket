@@ -53,6 +53,9 @@ pub async fn list_products(
         _ => "",
     };
     where_sql.push_str(filtro_premium);
+    if query.offers.unwrap_or(false) {
+        where_sql.push_str(" AND p.original_price_cents IS NOT NULL AND p.original_price_cents > p.base_price_cents");
+    }
     let count_sql = format!("SELECT COUNT(*) FROM products p WHERE {where_sql}");
     // Audited: dynamic parts are `$n` placeholder lists and fixed filter fragments; data is bound.
     let mut cuenta = query_scalar::<_, i64>(AssertSqlSafe(count_sql.as_str()))

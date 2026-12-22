@@ -216,6 +216,7 @@ export const productFiltersSchema = z.object({
 	page: z.number().int().optional(),
 	pageSize: z.number().int().optional(),
 	tier: productTierSchema.optional(),
+	offers: z.boolean().optional(),
 });
 
 export type ProductTier = z.infer<typeof productTierSchema>;
@@ -229,6 +230,7 @@ export interface NormalizedProductListFilters {
 	session?: string;
 	pageSize: number;
 	tier?: ProductTier;
+	offers?: boolean;
 }
 
 export interface NormalizedProductFilters extends NormalizedProductListFilters {

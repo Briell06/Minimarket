@@ -50,6 +50,7 @@ export function normalizeProductListFilters(
 			MAX_PRODUCT_PAGE_SIZE,
 		),
 		tier: filters.tier,
+		offers: filters.offers ? true : undefined,
 	};
 }
 
@@ -82,6 +83,9 @@ export function productsPath(filters: ProductFilters) {
 		if (value !== undefined) {
 			params.set(key, value);
 		}
+	}
+	if (normalized.offers) {
+		params.set("offers", "true");
 	}
 
 	return `/products?${params.toString()}`;
