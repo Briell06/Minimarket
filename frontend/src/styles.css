@@ -190,6 +190,19 @@ code {
   z-index: 100;
 }
 
+/* On mobile/tablet only named image transitions animate; skip the root cross-fade. */
+@media (max-width: 1023px) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+
+  ::view-transition-old(root) {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

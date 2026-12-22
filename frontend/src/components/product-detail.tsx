@@ -1,6 +1,7 @@
 import { CheckIcon, MessageCircleIcon, ShieldCheckIcon, ShoppingBagIcon } from "lucide-react";
 import { useState } from "react";
 import { useAddedFeedback } from "#/hooks/use-added-feedback";
+import { useIsDesktop } from "#/hooks/use-is-desktop";
 import type { Product } from "#/lib/api-types";
 import { MAX_CART_ITEM_QUANTITY, useCartStore } from "#/lib/cart-store";
 import { formatPrice } from "#/lib/format";
@@ -22,6 +23,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
   const [quantity, setQuantity] = useState(1);
   const { added, markAdded, resetAdded } = useAddedFeedback();
   const addItem = useCartStore((state) => state.addItem);
+  const isDesktop = useIsDesktop();
 
   const selectedImage = images.find((image) => image.id === selectedImageId) ?? images[0];
   const displayPrice = product.basePrice;
@@ -77,7 +79,9 @@ export function ProductDetail({ product }: ProductDetailProps) {
           <div className="flex flex-col gap-4">
             {hasDiscount && (
               <Badge
-                style={{ viewTransitionName: `discount-badge-${product.id}` }}
+                style={
+                  isDesktop ? { viewTransitionName: `discount-badge-${product.id}` } : undefined
+                }
                 className="w-fit border border-primary/10 bg-discount px-3 py-1 text-xs font-bold text-foreground hover:bg-discount"
               >
                 Oferta
@@ -85,7 +89,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
             )}
 
             <h1
-              style={{ viewTransitionName: `name-${product.id}` }}
+              style={isDesktop ? { viewTransitionName: `name-${product.id}` } : undefined}
               className="text-balance font-display text-4xl leading-[0.98] font-bold tracking-[-0.035em] text-foreground sm:text-5xl xl:text-[3.5rem]"
             >
               {product.name}
@@ -103,7 +107,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
           >
             <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
               <span
-                style={{ viewTransitionName: `price-${product.id}` }}
+                style={isDesktop ? { viewTransitionName: `price-${product.id}` } : undefined}
                 className="font-display text-4xl leading-none font-bold tracking-[-0.02em] text-foreground sm:text-5xl"
               >
                 {formatPrice(displayPrice)}
@@ -111,9 +115,11 @@ export function ProductDetail({ product }: ProductDetailProps) {
               {hasDiscount && originalPrice !== undefined && (
                 <>
                   <span
-                    style={{
-                      viewTransitionName: `original-price-${product.id}`,
-                    }}
+                    style={
+                      isDesktop
+                        ? { viewTransitionName: `original-price-${product.id}` }
+                        : undefined
+                    }
                     className="pb-0.5 text-lg text-muted-foreground line-through"
                   >
                     {formatPrice(originalPrice)}
@@ -134,7 +140,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
           <div className="rounded-3xl border border-primary/15 bg-card p-4 sm:p-5">
             <div className="grid gap-4 sm:grid-cols-[11rem_minmax(0,1fr)] sm:items-end">
               <QuantityStepper
-                style={{ viewTransitionName: `quantity-${product.id}` }}
+                style={isDesktop ? { viewTransitionName: `quantity-${product.id}` } : undefined}
                 value={quantity}
                 min={1}
                 max={MAX_CART_ITEM_QUANTITY}
@@ -146,9 +152,9 @@ export function ProductDetail({ product }: ProductDetailProps) {
                 type="button"
                 variant="accent"
                 size="xl"
-                style={{
-                  viewTransitionName: `add-to-cart-${product.id}`,
-                }}
+                style={
+                  isDesktop ? { viewTransitionName: `add-to-cart-${product.id}` } : undefined
+                }
                 className="min-h-12 w-full text-base font-semibold shadow-[0_14px_26px_-18px_rgba(156,87,30,0.9)]"
                 onClick={handleAddToCart}
               >

@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Trash2Icon } from "lucide-react";
 import { flushSync } from "react-dom";
+import { useIsDesktop } from "#/hooks/use-is-desktop";
 import type { CartItem } from "#/lib/cart-store";
 import { MAX_CART_ITEM_QUANTITY, useCartStore } from "#/lib/cart-store";
 import { formatPriceCents } from "#/lib/format";
@@ -16,6 +17,8 @@ export function CartItemRow({ item }: CartItemRowProps) {
   const setItemQuantity = useCartStore((state) => state.setItemQuantity);
   const removeItem = useCartStore((state) => state.removeItem);
   const isActive = useTransitionStore((state) => state.productId === item.productId);
+  const isDesktop = useIsDesktop();
+  const hasNamedTransition = isActive && isDesktop;
 
   function handleProductLinkClick() {
     flushSync(() => {
@@ -59,7 +62,7 @@ export function CartItemRow({ item }: CartItemRowProps) {
                 params={{ id: item.productId }}
                 onClick={handleProductLinkClick}
                 className="rounded-sm font-display text-lg leading-snug font-bold text-foreground underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                style={isActive ? { viewTransitionName: `name-${item.productId}` } : undefined}
+                style={hasNamedTransition ? { viewTransitionName: `name-${item.productId}` } : undefined}
               >
                 {item.name}
               </Link>
@@ -71,7 +74,9 @@ export function CartItemRow({ item }: CartItemRowProps) {
               type="button"
               variant="ghost"
               style={
-                isActive ? { viewTransitionName: `remove-from-cart-${item.productId}` } : undefined
+                hasNamedTransition
+                  ? { viewTransitionName: `remove-from-cart-${item.productId}` }
+                  : undefined
               }
               size="icon-xl"
               aria-label={`Quitar ${item.name} del carrito`}
@@ -85,7 +90,7 @@ export function CartItemRow({ item }: CartItemRowProps) {
           <div className="mt-auto flex flex-wrap items-center justify-between gap-3">
             <QuantityStepper
               variant="compact"
-              style={isActive ? { viewTransitionName: `quantity-${item.productId}` } : undefined}
+              style={hasNamedTransition ? { viewTransitionName: `quantity-${item.productId}` } : undefined}
               value={item.quantity}
               min={1}
               max={MAX_CART_ITEM_QUANTITY}
@@ -97,7 +102,7 @@ export function CartItemRow({ item }: CartItemRowProps) {
 
             <p
               className="font-display text-xl font-bold text-foreground"
-              style={isActive ? { viewTransitionName: `price-${item.productId}` } : undefined}
+              style={hasNamedTransition ? { viewTransitionName: `price-${item.productId}` } : undefined}
             >
               {formatPriceCents(item.unitPriceCents * item.quantity)}
             </p>

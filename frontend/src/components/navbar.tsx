@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { MenuIcon, ShoppingBasketIcon } from "lucide-react";
 import { useState } from "react";
+import { useIsDesktop } from "#/hooks/use-is-desktop";
 import HeaderUser from "#/integrations/clerk/header-user";
 import { useCartItemCount } from "#/lib/cart-store";
 import { navigationItems } from "#/lib/navigation";
@@ -22,6 +23,7 @@ import {
 export function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const cartItemCount = useCartItemCount();
+  const isDesktop = useIsDesktop();
   const itemCount = Math.max(0, Math.floor(cartItemCount));
   const cartLabel =
     itemCount === 0
@@ -30,7 +32,7 @@ export function Navbar() {
 
   return (
     <header
-      style={{ viewTransitionName: "site-header" }}
+      style={isDesktop ? { viewTransitionName: "site-header" } : undefined}
       className="sticky top-0 z-100 border-b border-primary-foreground/15 bg-primary text-primary-foreground"
     >
       <div className="mx-auto flex min-h-20 w-full max-w-7xl items-center gap-3 px-4 sm:px-6 lg:gap-4 lg:px-8 xl:gap-6">

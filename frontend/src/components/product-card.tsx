@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { CheckIcon, ShoppingBagIcon } from "lucide-react";
 import { flushSync } from "react-dom";
 import { useAddedFeedback } from "#/hooks/use-added-feedback";
+import { useIsDesktop } from "#/hooks/use-is-desktop";
 import type { Product } from "#/lib/api-types";
 import { useCartStore } from "#/lib/cart-store";
 import { formatPrice } from "#/lib/format";
@@ -20,6 +21,8 @@ export function ProductCard({ product }: ProductCardProps) {
   const addItem = useCartStore((state) => state.addItem);
   const { added, markAdded } = useAddedFeedback();
   const isActive = useTransitionStore((state) => state.productId === product.id);
+  const isDesktop = useIsDesktop();
+  const hasNamedTransition = isActive && isDesktop;
 
   function handleProductLinkClick() {
     flushSync(() => {
@@ -71,7 +74,7 @@ export function ProductCard({ product }: ProductCardProps) {
           )}
           {hasDiscount && (
             <span
-              style={isActive ? { viewTransitionName: `discount-badge-${product.id}` } : undefined}
+              style={hasNamedTransition ? { viewTransitionName: `discount-badge-${product.id}` } : undefined}
               className="absolute top-2 left-2 rounded-full bg-discount px-2 py-0.5 text-[11px] leading-none font-bold text-foreground sm:top-3 sm:left-3 sm:px-2.5 sm:py-1 sm:text-xs"
             >
               Oferta
@@ -83,7 +86,7 @@ export function ProductCard({ product }: ProductCardProps) {
       <div className="flex flex-1 flex-col gap-1.5 p-3 sm:gap-2 sm:p-4">
         <h2
           className="line-clamp-2 font-display text-sm leading-snug font-bold text-foreground sm:text-lg"
-          style={isActive ? { viewTransitionName: `name-${product.id}` } : undefined}
+          style={hasNamedTransition ? { viewTransitionName: `name-${product.id}` } : undefined}
         >
           <Link
             to="/producto/$id"
@@ -101,7 +104,7 @@ export function ProductCard({ product }: ProductCardProps) {
         <div className="mt-auto flex flex-col gap-2 pt-1.5 sm:pt-2">
           <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 sm:gap-2">
             <span
-              style={isActive ? { viewTransitionName: `price-${product.id}` } : undefined}
+              style={hasNamedTransition ? { viewTransitionName: `price-${product.id}` } : undefined}
               className="font-display text-base font-bold text-foreground sm:text-xl"
             >
               {formatPrice(product.basePrice)}
@@ -109,7 +112,9 @@ export function ProductCard({ product }: ProductCardProps) {
             {hasDiscount && product.originalPrice !== undefined && (
               <span
                 style={
-                  isActive ? { viewTransitionName: `original-price-${product.id}` } : undefined
+                  hasNamedTransition
+                    ? { viewTransitionName: `original-price-${product.id}` }
+                    : undefined
                 }
                 className="text-xs text-muted-foreground line-through sm:text-sm"
               >
@@ -124,7 +129,7 @@ export function ProductCard({ product }: ProductCardProps) {
             className="mt-1 min-h-11 w-full gap-1.5 px-3 text-xs font-semibold sm:gap-2 sm:px-5 sm:text-sm"
             aria-label={`${addButtonLabel}: ${product.name}`}
             onClick={handleAddToCart}
-            style={isActive ? { viewTransitionName: `add-to-cart-${product.id}` } : undefined}
+            style={hasNamedTransition ? { viewTransitionName: `add-to-cart-${product.id}` } : undefined}
           >
             {added ? (
               <CheckIcon data-icon="inline-start" aria-hidden="true" />
