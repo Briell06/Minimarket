@@ -190,44 +190,6 @@ code {
   z-index: 100;
 }
 
-::view-transition-old(site-header),
-::view-transition-new(site-header) {
-  animation: none;
-}
-
-/*
- * En móvil se conservan solo las transiciones principales (imagen, botón de
- * añadir y cantidad). Los textos/badges se omiten para evitar decenas de capas
- * y mantener las animaciones fluidas.
- */
-@media (max-width: 639px) {
-  .view-transition-secondary {
-    view-transition-name: none !important;
-  }
-
-  ::view-transition-group(*) {
-    animation-duration: 220ms;
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  ::view-transition-old(*),
-  ::view-transition-new(*) {
-    animation-duration: 200ms;
-    animation-timing-function: ease-out;
-  }
-
-  ::view-transition-group(root) {
-    animation-duration: 180ms;
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  ::view-transition-old(root),
-  ::view-transition-new(root) {
-    animation-duration: 150ms;
-    animation-timing-function: ease-out;
-  }
-}
-http://boommarket-web.onrender.com/
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

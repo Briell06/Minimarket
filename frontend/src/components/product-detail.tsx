@@ -63,7 +63,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
 	return (
 		<article className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8 lg:py-14">
 			<Breadcrumbs
-				className="mx-auto mb-5 w-full max-w-5xl sm:mb-7"
+				className="mb-5 sm:mb-7"
 				items={[
 					{ label: "Inicio", to: "/" },
 					{
@@ -75,7 +75,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
 				]}
 			/>
 
-			<div className="mx-auto grid w-full max-w-5xl gap-8 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-start lg:gap-12 xl:grid-cols-[minmax(0,28rem)_minmax(0,1fr)] xl:gap-16">
+			<div className="grid gap-8 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] lg:items-start lg:gap-12 xl:gap-16">
 				<ProductGallery
 					product={product}
 					images={images}
@@ -88,7 +88,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
 						{hasDiscount && (
 							<Badge
 								style={{ viewTransitionName: `discount-badge-${product.id}` }}
-								className="view-transition-element view-transition-secondary w-fit border border-primary/10 bg-discount px-3 py-1 text-xs font-bold text-foreground hover:bg-discount"
+								className="w-fit border border-primary/10 bg-discount px-3 py-1 text-xs font-bold text-foreground hover:bg-discount"
 							>
 								Oferta
 							</Badge>
@@ -96,7 +96,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
 
 						<h1
 							style={{ viewTransitionName: `name-${product.id}` }}
-							className="view-transition-element view-transition-secondary text-balance font-display text-4xl leading-[0.98] font-bold tracking-[-0.035em] text-foreground sm:text-5xl xl:text-[3.5rem]"
+							className="text-balance font-display text-4xl leading-[0.98] font-bold tracking-[-0.035em] text-foreground sm:text-5xl xl:text-[3.5rem]"
 						>
 							{product.name}
 						</h1>
@@ -114,7 +114,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
 						<div className="flex flex-wrap items-end gap-x-3 gap-y-2">
 							<span
 								style={{ viewTransitionName: `price-${product.id}` }}
-								className="view-transition-element view-transition-secondary font-display text-4xl leading-none font-bold tracking-[-0.02em] text-foreground sm:text-5xl"
+								className="font-display text-4xl leading-none font-bold tracking-[-0.02em] text-foreground sm:text-5xl"
 							>
 								{formatPrice(displayPrice)}
 							</span>
@@ -124,7 +124,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
 										style={{
 											viewTransitionName: `original-price-${product.id}`,
 										}}
-										className="view-transition-element view-transition-secondary pb-0.5 text-lg text-muted-foreground line-through"
+										className="pb-0.5 text-lg text-muted-foreground line-through"
 									>
 										{formatPrice(originalPrice)}
 									</span>
@@ -144,7 +144,6 @@ export function ProductDetail({ product }: ProductDetailProps) {
 					<div className="rounded-3xl border border-primary/15 bg-card p-4 sm:p-5">
 						<div className="grid gap-4 sm:grid-cols-[11rem_minmax(0,1fr)] sm:items-end">
 							<QuantityStepper
-								className="view-transition-element"
 								style={{ viewTransitionName: `quantity-${product.id}` }}
 								value={quantity}
 								min={1}
@@ -160,7 +159,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
 								style={{
 									viewTransitionName: `add-to-cart-${product.id}`,
 								}}
-								className="view-transition-element min-h-12 w-full text-base font-semibold shadow-[0_14px_26px_-18px_rgba(156,87,30,0.9)]"
+								className="min-h-12 w-full text-base font-semibold shadow-[0_14px_26px_-18px_rgba(156,87,30,0.9)]"
 								onClick={handleAddToCart}
 							>
 								{added ? (
