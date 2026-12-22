@@ -157,11 +157,7 @@ function ProductsPage() {
 				</div>
 				{isFiltered && (
 					<Button asChild variant="link" className="w-fit px-0">
-						<Link
-							to="/productos"
-							search={emptyProductSearch}
-							viewTransition={false}
-						>
+						<Link to="/productos" search={emptyProductSearch}>
 							Limpiar filtros
 						</Link>
 					</Button>
@@ -177,7 +173,6 @@ function ProductsPage() {
 					<Link
 						to="/productos"
 						search={{ ...search, category: undefined }}
-						viewTransition={false}
 						aria-current={search.category ? undefined : "page"}
 						className={
 							search.category
@@ -194,7 +189,6 @@ function ProductsPage() {
 								key={category.id}
 								to="/productos"
 								search={{ ...search, category: category.slug }}
-								viewTransition={false}
 								aria-current={isActive ? "page" : undefined}
 								className={
 									isActive
@@ -253,11 +247,7 @@ function ProductsPage() {
 					</p>
 					{isFiltered && (
 						<Button asChild variant="outline" className="mt-5 w-fit">
-							<Link
-								to="/productos"
-								search={emptyProductSearch}
-								viewTransition={false}
-							>
+							<Link to="/productos" search={emptyProductSearch}>
 								Ver todo el catálogo
 							</Link>
 						</Button>

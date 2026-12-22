@@ -185,68 +185,12 @@ code {
   display: none;
 }
 
-/* -------------------------------------------------------------------------- */
-/* View Transitions                                                           */
-/* -------------------------------------------------------------------------- */
-
-/* Base motion for named snapshots; individual elements can override below. */
-::view-transition-group(*) {
-  animation-duration: 300ms;
-  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-::view-transition-old(*),
-::view-transition-new(*) {
-  animation-duration: 200ms;
-  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-/* Only the product image is shared between catalog, detail, and cart. Keeping
-   the named element count low avoids dozens of snapshots on mobile lists. */
-::view-transition-group(.product-image) {
-  animation-duration: 320ms;
-  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-::view-transition-old(.product-image),
-::view-transition-new(.product-image) {
-  object-fit: cover;
-}
-
-/* The sticky header stays pinned and above animated product snapshots. */
-.site-header {
-  view-transition-name: site-header;
-}
-
+/* Keep the sticky navbar above animated card/image groups during view transitions. */
 ::view-transition-group(site-header) {
   z-index: 100;
-  animation: none;
-}
-
-::view-transition-old(site-header),
-::view-transition-new(site-header) {
-  animation: none;
-}
-
-/* Same-document gallery switches keep the page snapshot static so only the
-   product image cross-fades in place. */
-html:active-view-transition-type(gallery)::view-transition-old(root),
-html:active-view-transition-type(gallery)::view-transition-new(root) {
-  animation: none;
-}
-
-html:active-view-transition-type(gallery)::view-transition-group(.product-image) {
-  animation-duration: 220ms;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(*),
-  ::view-transition-image-pair(*),
-  ::view-transition-old(*),
-  ::view-transition-new(*) {
-    animation: none !important;
-  }
-
   *,
   *::before,
   *::after {

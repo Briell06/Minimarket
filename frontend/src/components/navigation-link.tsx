@@ -1,4 +1,4 @@
-import { Link, useRouterState } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import type { MouseEventHandler } from "react";
 import type { NavigationItem } from "#/lib/navigation";
 
@@ -16,17 +16,12 @@ export function NavigationLink({
 	onClick,
 }: NavigationLinkProps) {
 	const activeProps = { className: activeClassName };
-	const pathname = useRouterState({
-		select: (state) => state.location.pathname,
-	});
-	const viewTransition = pathname === item.to ? false : undefined;
 
 	if (item.to === "/productos") {
 		return (
 			<Link
 				to="/productos"
 				search={item.search}
-				viewTransition={viewTransition}
 				activeOptions={{ includeSearch: true, explicitUndefined: true }}
 				activeProps={activeProps}
 				className={className}
@@ -40,7 +35,6 @@ export function NavigationLink({
 	return (
 		<Link
 			to={item.to}
-			viewTransition={viewTransition}
 			activeOptions={{ exact: item.to === "/" }}
 			activeProps={activeProps}
 			className={className}

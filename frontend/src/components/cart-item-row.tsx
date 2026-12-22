@@ -49,6 +49,7 @@ export function CartItemRow({ item }: CartItemRowProps) {
 								to="/producto/$id"
 								params={{ id: item.productId }}
 								className="rounded-sm font-display text-lg leading-snug font-bold text-foreground underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+								style={{ viewTransitionName: `name-${item.productId}` }}
 							>
 								{item.name}
 							</Link>
@@ -59,6 +60,9 @@ export function CartItemRow({ item }: CartItemRowProps) {
 						<Button
 							type="button"
 							variant="ghost"
+							style={{
+								viewTransitionName: `remove-from-cart-${item.productId}`,
+							}}
 							size="icon-xl"
 							aria-label={`Quitar ${item.name} del carrito`}
 							className="shrink-0 text-muted-foreground hover:text-destructive"
@@ -71,6 +75,7 @@ export function CartItemRow({ item }: CartItemRowProps) {
 					<div className="mt-auto flex flex-wrap items-center justify-between gap-3">
 						<QuantityStepper
 							variant="compact"
+							style={{ viewTransitionName: `quantity-${item.productId}` }}
 							value={item.quantity}
 							min={1}
 							max={MAX_CART_ITEM_QUANTITY}
@@ -80,7 +85,12 @@ export function CartItemRow({ item }: CartItemRowProps) {
 							onChange={(quantity) => setItemQuantity(item.productId, quantity)}
 						/>
 
-						<p className="font-display text-xl font-bold text-foreground">
+						<p
+							className="font-display text-xl font-bold text-foreground"
+							style={{
+								viewTransitionName: `price-${item.productId}`,
+							}}
+						>
 							{formatPriceCents(item.unitPriceCents * item.quantity)}
 						</p>
 					</div>

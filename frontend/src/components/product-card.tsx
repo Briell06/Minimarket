@@ -4,7 +4,10 @@ import { useAddedFeedback } from "#/hooks/use-added-feedback";
 import type { Product } from "#/lib/api-types";
 import { useCartStore } from "#/lib/cart-store";
 import { formatPrice } from "#/lib/format";
-import { productImageTransitionStyle } from "#/lib/view-transitions";
+import {
+	productImageTransitionStyle,
+	runViewTransition,
+} from "#/lib/view-transitions";
 import { Button } from "./ui/button";
 
 export interface ProductCardProps {
@@ -21,14 +24,16 @@ export function ProductCard({ product }: ProductCardProps) {
 	const { added, markAdded } = useAddedFeedback();
 
 	function handleAddToCart() {
-		addItem({
-			productId: product.id,
-			slug: product.slug,
-			name: product.name,
-			unitPriceCents: Math.round(product.basePrice * 100),
-			imageUrl: imageUrl ?? null,
+		runViewTransition(() => {
+			addItem({
+				productId: product.id,
+				slug: product.slug,
+				name: product.name,
+				unitPriceCents: Math.round(product.basePrice * 100),
+				imageUrl: imageUrl ?? null,
+			});
+			markAdded();
 		});
-		markAdded();
 	}
 
 	const addButtonLabel = added ? "Añadido al carrito" : "Añadir al carrito";
@@ -62,7 +67,10 @@ export function ProductCard({ product }: ProductCardProps) {
 						</div>
 					)}
 					{hasDiscount && (
-						<span className="absolute top-2 left-2 rounded-full bg-discount px-2 py-0.5 text-[11px] leading-none font-bold text-foreground sm:top-3 sm:left-3 sm:px-2.5 sm:py-1 sm:text-xs">
+						<span
+							style={{ viewTransitionName: `discount-badge-${product.id}` }}
+							className="absolute top-2 left-2 rounded-full bg-discount px-2 py-0.5 text-[11px] leading-none font-bold text-foreground sm:top-3 sm:left-3 sm:px-2.5 sm:py-1 sm:text-xs"
+						>
 							Oferta
 						</span>
 					)}
@@ -70,7 +78,10 @@ export function ProductCard({ product }: ProductCardProps) {
 			</Link>
 
 			<div className="flex flex-1 flex-col gap-1.5 p-3 sm:gap-2 sm:p-4">
-				<h2 className="line-clamp-2 font-display text-sm leading-snug font-bold text-foreground sm:text-lg">
+				<h2
+					className="line-clamp-2 font-display text-sm leading-snug font-bold text-foreground sm:text-lg"
+					style={{ viewTransitionName: `name-${product.id}` }}
+				>
 					<Link
 						to="/producto/$id"
 						params={{ id: product.id }}
@@ -85,11 +96,17 @@ export function ProductCard({ product }: ProductCardProps) {
 				</p>
 				<div className="mt-auto flex flex-col gap-2 pt-1.5 sm:pt-2">
 					<div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 sm:gap-2">
-						<span className="font-display text-base font-bold text-foreground sm:text-xl">
+						<span
+							style={{ viewTransitionName: `price-${product.id}` }}
+							className="font-display text-base font-bold text-foreground sm:text-xl"
+						>
 							{formatPrice(product.basePrice)}
 						</span>
 						{hasDiscount && product.originalPrice !== undefined && (
-							<span className="text-xs text-muted-foreground line-through sm:text-sm">
+							<span
+								style={{ viewTransitionName: `original-price-${product.id}` }}
+								className="text-xs text-muted-foreground line-through sm:text-sm"
+							>
 								{formatPrice(product.originalPrice)}
 							</span>
 						)}
@@ -101,6 +118,7 @@ export function ProductCard({ product }: ProductCardProps) {
 						className="mt-1 min-h-11 w-full gap-1.5 px-3 text-xs font-semibold sm:gap-2 sm:px-5 sm:text-sm"
 						aria-label={`${addButtonLabel}: ${product.name}`}
 						onClick={handleAddToCart}
+						style={{ viewTransitionName: `add-to-cart-${product.id}` }}
 					>
 						{added ? (
 							<CheckIcon data-icon="inline-start" aria-hidden="true" />

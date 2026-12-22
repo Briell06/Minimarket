@@ -144,7 +144,7 @@ Minimarket/
 - Storefront search, category filtering, offers filter, infinite product pagination
 - Product cards and product detail add products directly to the cart (no variants/stock)
 - Cart store is product-keyed, persisted in localStorage (v2; v1 carts are discarded on migration)
-- Tanstack Router with typed `defaultViewTransition` (pathname changes only, forward/back) and `scrollRestoration: true`
+- Tanstack Router with `defaultViewTransition: true`, `scrollRestoration: true`
 - CSRF middleware + Clerk middleware on server functions
 - No ORM or direct database access — frontend reads/writes through the Rust API
 - Checkout and admin studio UI are not yet built; frontend SEO (meta/OG/Twitter, canonical, JSON-LD, robots.txt, sitemap.xml, favicon/manifest) is implemented.
@@ -181,7 +181,7 @@ Minimarket/
 - Forms: Use **Tanstack Forms** + Zod (not React Hook Form).
 - Auth: Clerk via `@clerk/tanstack-react-start` for storefront identities. Backend admin auth is separate HMAC.
 - Routes: File-based in `frontend/src/routes/`. Use `createFileRoute`. Never edit `routeTree.gen.ts` manually; regenerate with `bun run build`.
-- View Transitions: typed router transitions on pathname changes (forward/back), shared product elements, gallery/add-to-cart interaction types, and reduced-motion fallbacks in `styles.css`.
+- View Transitions: enabled at router level (`defaultViewTransition: true`).
 - Lint/format: Biome (`bun run check`, `bun run lint`, `bun run format`). Run Biome on touched files; the repo has pre-existing diagnostics in untouched UI primitives.
 - Product pages: no variants, stock badges, or premium UI. Cart items are keyed by `productId`.
 
