@@ -5,7 +5,6 @@ FROM rust:1.100-bookworm AS builder
 WORKDIR /app
 
 COPY Cargo.toml Cargo.lock ./
-RUN cargo fetch --locked
 
 # Migrations are embedded at compile time by `sqlx::migrate!("./migrations")`.
 COPY migrations ./migrations
