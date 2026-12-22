@@ -11,10 +11,7 @@ import { MAX_CART_ITEM_QUANTITY, useCartStore } from "#/lib/cart-store";
 import { formatPrice } from "#/lib/format";
 import { emptyProductSearch } from "#/lib/product-search";
 import { cn } from "#/lib/utils";
-import {
-	productTransitionStyle,
-	runViewTransition,
-} from "#/lib/view-transitions";
+import { runViewTransition } from "#/lib/view-transitions";
 import { Breadcrumbs } from "./breadcrumbs";
 import { ProductGallery } from "./product-gallery";
 import { QuantityStepper } from "./quantity-stepper";
@@ -57,22 +54,17 @@ export function ProductDetail({ product }: ProductDetailProps) {
 	}
 
 	function handleAddToCart() {
-		runViewTransition(
-			() => {
-				addItem(
-					{
-						productId: product.id,
-						slug: product.slug,
-						name: product.name,
-						unitPriceCents: Math.round(displayPrice * 100),
-						imageUrl: selectedImage?.thumbUrl ?? selectedImage?.url ?? null,
-					},
-					quantity,
-				);
-				markAdded();
+		addItem(
+			{
+				productId: product.id,
+				slug: product.slug,
+				name: product.name,
+				unitPriceCents: Math.round(displayPrice * 100),
+				imageUrl: selectedImage?.thumbUrl ?? selectedImage?.url ?? null,
 			},
-			{ types: ["add-to-cart"] },
+			quantity,
 		);
+		markAdded();
 	}
 
 	return (
@@ -101,18 +93,12 @@ export function ProductDetail({ product }: ProductDetailProps) {
 				<div className="flex flex-col gap-6 lg:sticky lg:top-28 lg:self-start">
 					<div className="flex flex-col gap-4">
 						{hasDiscount && (
-							<Badge
-								style={productTransitionStyle(product.id, "discount-badge")}
-								className="w-fit border border-primary/10 bg-discount px-3 py-1 text-xs font-bold text-foreground hover:bg-discount"
-							>
+							<Badge className="w-fit border border-primary/10 bg-discount px-3 py-1 text-xs font-bold text-foreground hover:bg-discount">
 								Oferta
 							</Badge>
 						)}
 
-						<h1
-							style={productTransitionStyle(product.id, "name")}
-							className="text-balance font-display text-4xl leading-[0.98] font-bold tracking-[-0.035em] text-foreground sm:text-5xl xl:text-[3.5rem]"
-						>
+						<h1 className="text-balance font-display text-4xl leading-[0.98] font-bold tracking-[-0.035em] text-foreground sm:text-5xl xl:text-[3.5rem]">
 							{product.name}
 						</h1>
 						<p className="max-w-prose text-pretty text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8">
@@ -127,18 +113,12 @@ export function ProductDetail({ product }: ProductDetailProps) {
 						)}
 					>
 						<div className="flex flex-wrap items-end gap-x-3 gap-y-2">
-							<span
-								style={productTransitionStyle(product.id, "price")}
-								className="font-display text-4xl leading-none font-bold tracking-[-0.02em] text-foreground sm:text-5xl"
-							>
+							<span className="font-display text-4xl leading-none font-bold tracking-[-0.02em] text-foreground sm:text-5xl">
 								{formatPrice(displayPrice)}
 							</span>
 							{hasDiscount && originalPrice !== undefined && (
 								<>
-									<span
-										style={productTransitionStyle(product.id, "original-price")}
-										className="pb-0.5 text-lg text-muted-foreground line-through"
-									>
+									<span className="pb-0.5 text-lg text-muted-foreground line-through">
 										{formatPrice(originalPrice)}
 									</span>
 									<Badge className="mb-1 bg-primary text-primary-foreground hover:bg-primary">
@@ -157,7 +137,6 @@ export function ProductDetail({ product }: ProductDetailProps) {
 					<div className="rounded-3xl border border-primary/15 bg-card p-4 sm:p-5">
 						<div className="grid gap-4 sm:grid-cols-[11rem_minmax(0,1fr)] sm:items-end">
 							<QuantityStepper
-								style={productTransitionStyle(product.id, "quantity")}
 								value={quantity}
 								min={1}
 								max={MAX_CART_ITEM_QUANTITY}
@@ -169,7 +148,6 @@ export function ProductDetail({ product }: ProductDetailProps) {
 								type="button"
 								variant="accent"
 								size="xl"
-								style={productTransitionStyle(product.id, "add-to-cart")}
 								className="min-h-12 w-full text-base font-semibold shadow-[0_14px_26px_-18px_rgba(156,87,30,0.9)]"
 								onClick={handleAddToCart}
 							>

@@ -191,19 +191,20 @@ code {
 
 /* Base motion for named snapshots; individual elements can override below. */
 ::view-transition-group(*) {
-  animation-duration: 360ms;
+  animation-duration: 300ms;
   animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 ::view-transition-old(*),
 ::view-transition-new(*) {
-  animation-duration: 240ms;
+  animation-duration: 200ms;
   animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Shared product imagery morphs between grid, detail, and cart. */
+/* Only the product image is shared between catalog, detail, and cart. Keeping
+   the named element count low avoids dozens of snapshots on mobile lists. */
 ::view-transition-group(.product-image) {
-  animation-duration: 420ms;
+  animation-duration: 320ms;
   animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -227,76 +228,15 @@ code {
   animation: none;
 }
 
-/* Route navigation: subtle directional cross-fade. The router only attaches
-   these types to pathname changes. */
-@keyframes view-transition-page-out-forward {
-  to {
-    opacity: 0;
-    transform: translateY(-0.5rem);
-  }
-}
-
-@keyframes view-transition-page-in-forward {
-  from {
-    opacity: 0;
-    transform: translateY(0.5rem);
-  }
-}
-
-@keyframes view-transition-page-out-back {
-  to {
-    opacity: 0;
-    transform: translateY(0.5rem);
-  }
-}
-
-@keyframes view-transition-page-in-back {
-  from {
-    opacity: 0;
-    transform: translateY(-0.5rem);
-  }
-}
-
-html:active-view-transition-type(forward)::view-transition-old(root) {
-  animation: view-transition-page-out-forward 220ms
-    cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-html:active-view-transition-type(forward)::view-transition-new(root) {
-  animation: view-transition-page-in-forward 220ms cubic-bezier(0.22, 1, 0.36, 1)
-    both;
-}
-
-html:active-view-transition-type(back)::view-transition-old(root) {
-  animation: view-transition-page-out-back 220ms cubic-bezier(0.22, 1, 0.36, 1)
-    both;
-}
-
-html:active-view-transition-type(back)::view-transition-new(root) {
-  animation: view-transition-page-in-back 220ms cubic-bezier(0.22, 1, 0.36, 1)
-    both;
-}
-
-/* Same-document interactions keep the page snapshot static so only the named
-   elements that changed animate. */
+/* Same-document gallery switches keep the page snapshot static so only the
+   product image cross-fades in place. */
 html:active-view-transition-type(gallery)::view-transition-old(root),
-html:active-view-transition-type(gallery)::view-transition-new(root),
-html:active-view-transition-type(add-to-cart)::view-transition-old(root),
-html:active-view-transition-type(add-to-cart)::view-transition-new(root) {
+html:active-view-transition-type(gallery)::view-transition-new(root) {
   animation: none;
 }
 
 html:active-view-transition-type(gallery)::view-transition-group(.product-image) {
-  animation-duration: 280ms;
-}
-
-html:active-view-transition-type(add-to-cart)::view-transition-group(*) {
-  animation-duration: 200ms;
-}
-
-html:active-view-transition-type(add-to-cart)::view-transition-old(*),
-html:active-view-transition-type(add-to-cart)::view-transition-new(*) {
-  animation-duration: 160ms;
+  animation-duration: 220ms;
 }
 
 @media (prefers-reduced-motion: reduce) {

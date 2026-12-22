@@ -3,10 +3,7 @@ import { Trash2Icon } from "lucide-react";
 import type { CartItem } from "#/lib/cart-store";
 import { MAX_CART_ITEM_QUANTITY, useCartStore } from "#/lib/cart-store";
 import { formatPriceCents } from "#/lib/format";
-import {
-	productImageTransitionStyle,
-	productTransitionStyle,
-} from "#/lib/view-transitions";
+import { productImageTransitionStyle } from "#/lib/view-transitions";
 import { QuantityStepper } from "./quantity-stepper";
 import { Button } from "./ui/button";
 
@@ -52,7 +49,6 @@ export function CartItemRow({ item }: CartItemRowProps) {
 								to="/producto/$id"
 								params={{ id: item.productId }}
 								className="rounded-sm font-display text-lg leading-snug font-bold text-foreground underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-								style={productTransitionStyle(item.productId, "name")}
 							>
 								{item.name}
 							</Link>
@@ -75,7 +71,6 @@ export function CartItemRow({ item }: CartItemRowProps) {
 					<div className="mt-auto flex flex-wrap items-center justify-between gap-3">
 						<QuantityStepper
 							variant="compact"
-							style={productTransitionStyle(item.productId, "quantity")}
 							value={item.quantity}
 							min={1}
 							max={MAX_CART_ITEM_QUANTITY}
@@ -85,10 +80,7 @@ export function CartItemRow({ item }: CartItemRowProps) {
 							onChange={(quantity) => setItemQuantity(item.productId, quantity)}
 						/>
 
-						<p
-							className="font-display text-xl font-bold text-foreground"
-							style={productTransitionStyle(item.productId, "price")}
-						>
+						<p className="font-display text-xl font-bold text-foreground">
 							{formatPriceCents(item.unitPriceCents * item.quantity)}
 						</p>
 					</div>

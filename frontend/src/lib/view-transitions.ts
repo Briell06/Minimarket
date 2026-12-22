@@ -3,14 +3,6 @@ import { flushSync } from "react-dom";
 
 export const PRODUCT_IMAGE_VIEW_TRANSITION_CLASS = "product-image";
 
-export type ProductViewTransitionPart =
-	| "discount-badge"
-	| "name"
-	| "price"
-	| "original-price"
-	| "quantity"
-	| "add-to-cart";
-
 export function reduceMotionPreferred() {
 	return (
 		typeof window !== "undefined" &&
@@ -80,11 +72,4 @@ export function productImageTransitionStyle(productId: string): CSSProperties {
 		viewTransitionName: `product-image-${productId}`,
 		viewTransitionClass: PRODUCT_IMAGE_VIEW_TRANSITION_CLASS,
 	};
-}
-
-export function productTransitionStyle(
-	productId: string,
-	part: ProductViewTransitionPart,
-): CSSProperties {
-	return { viewTransitionName: `${part}-${productId}` };
 }
