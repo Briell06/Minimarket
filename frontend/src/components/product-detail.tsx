@@ -10,6 +10,7 @@ import type { Product } from "#/lib/api-types";
 import { MAX_CART_ITEM_QUANTITY, useCartStore } from "#/lib/cart-store";
 import { formatPrice } from "#/lib/format";
 import { emptyProductSearch } from "#/lib/product-search";
+import { runViewTransition } from "#/lib/view-transitions";
 import { Breadcrumbs } from "./breadcrumbs";
 import { ProductGallery } from "./product-gallery";
 import { QuantityStepper } from "./quantity-stepper";
@@ -45,17 +46,19 @@ export function ProductDetail({ product }: ProductDetailProps) {
 	}
 
 	function handleAddToCart() {
-		addItem(
-			{
-				productId: product.id,
-				slug: product.slug,
-				name: product.name,
-				unitPriceCents: Math.round(displayPrice * 100),
-				imageUrl: selectedImage?.thumbUrl ?? selectedImage?.url ?? null,
-			},
-			quantity,
-		);
-		markAdded();
+		runViewTransition(() => {
+			addItem(
+				{
+					productId: product.id,
+					slug: product.slug,
+					name: product.name,
+					unitPriceCents: Math.round(displayPrice * 100),
+					imageUrl: selectedImage?.thumbUrl ?? selectedImage?.url ?? null,
+				},
+				quantity,
+			);
+			markAdded();
+		});
 	}
 
 	return (
@@ -84,14 +87,20 @@ export function ProductDetail({ product }: ProductDetailProps) {
 				<div className="flex flex-col gap-6 lg:sticky lg:top-28 lg:self-start">
 					{hasDiscount && (
 						<div className="flex flex-wrap items-center gap-2">
-							<Badge className="bg-discount text-foreground hover:bg-discount">
+							<Badge
+								className="bg-discount text-foreground hover:bg-discount"
+								style={{ viewTransitionName: `discount-badge-${product.id}` }}
+							>
 								Oferta
 							</Badge>
 						</div>
 					)}
 
 					<div className="flex flex-col gap-4">
-						<h1 className="text-balance font-display text-4xl leading-[1.02] font-bold tracking-[-0.03em] text-foreground sm:text-5xl">
+						<h1
+							style={{ viewTransitionName: `name-${product.id}` }}
+							className="text-balance font-display text-4xl leading-[1.02] font-bold tracking-[-0.03em] text-foreground sm:text-5xl"
+						>
 							{product.name}
 						</h1>
 						<p className="text-pretty text-base leading-7 text-muted-foreground">
@@ -100,12 +109,18 @@ export function ProductDetail({ product }: ProductDetailProps) {
 					</div>
 
 					<div className="flex flex-wrap items-end gap-3">
-						<span className="font-display text-3xl leading-none font-bold text-foreground">
+						<span
+							style={{ viewTransitionName: `price-${product.id}` }}
+							className="font-display text-3xl leading-none font-bold text-foreground"
+						>
 							{formatPrice(displayPrice)}
 						</span>
 						{hasDiscount && originalPrice !== undefined && (
 							<>
-								<span className="pb-0.5 text-lg text-muted-foreground line-through">
+								<span
+									style={{ viewTransitionName: `original-price-${product.id}` }}
+									className="pb-0.5 text-lg text-muted-foreground line-through"
+								>
 									{formatPrice(originalPrice)}
 								</span>
 								<Badge className="mb-1 bg-discount text-foreground hover:bg-discount">
@@ -119,6 +134,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
 
 					<div className="grid gap-3 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-end">
 						<QuantityStepper
+							style={{ viewTransitionName: `quantity-${product.id}` }}
 							value={quantity}
 							min={1}
 							max={MAX_CART_ITEM_QUANTITY}
@@ -130,6 +146,9 @@ export function ProductDetail({ product }: ProductDetailProps) {
 							type="button"
 							variant="accent"
 							size="xl"
+							style={{
+								viewTransitionName: `add-to-cart-${product.id}`,
+							}}
 							className="font-semibold"
 							onClick={handleAddToCart}
 						>

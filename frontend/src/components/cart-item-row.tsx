@@ -21,7 +21,7 @@ export function CartItemRow({ item }: CartItemRowProps) {
 				<Link
 					to="/producto/$id"
 					params={{ id: item.productId }}
-					className="group relative block aspect-[4/5] w-24 shrink-0 overflow-hidden rounded-xl bg-muted focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:w-28"
+					className="group relative block aspect-4/5 w-24 shrink-0 overflow-hidden rounded-xl bg-muted focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:w-28"
 				>
 					{item.imageUrl ? (
 						<img
@@ -36,7 +36,7 @@ export function CartItemRow({ item }: CartItemRowProps) {
 						<span
 							aria-hidden="true"
 							style={productImageTransitionStyle(item.productId)}
-							className="flex h-full w-full items-center justify-center bg-gradient-to-br from-secondary/30 to-muted font-display text-3xl font-bold text-primary/40"
+							className="flex h-full w-full items-center justify-center bg-linear-to-br from-secondary/30 to-muted font-display text-3xl font-bold text-primary/40"
 						>
 							{item.name.slice(0, 1)}
 						</span>
@@ -50,6 +50,7 @@ export function CartItemRow({ item }: CartItemRowProps) {
 								to="/producto/$id"
 								params={{ id: item.productId }}
 								className="rounded-sm font-display text-lg leading-snug font-bold text-foreground underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+								style={{ viewTransitionName: `name-${item.productId}` }}
 							>
 								{item.name}
 							</Link>
@@ -60,6 +61,9 @@ export function CartItemRow({ item }: CartItemRowProps) {
 						<Button
 							type="button"
 							variant="ghost"
+							style={{
+								viewTransitionName: `remove-from-cart-${item.productId}`,
+							}}
 							size="icon-xl"
 							aria-label={`Quitar ${item.name} del carrito`}
 							className="shrink-0 text-muted-foreground hover:text-destructive"
@@ -72,6 +76,7 @@ export function CartItemRow({ item }: CartItemRowProps) {
 					<div className="mt-auto flex flex-wrap items-center justify-between gap-3">
 						<QuantityStepper
 							variant="compact"
+							style={{ viewTransitionName: `quantity-${item.productId}` }}
 							value={item.quantity}
 							min={1}
 							max={MAX_CART_ITEM_QUANTITY}
@@ -81,7 +86,12 @@ export function CartItemRow({ item }: CartItemRowProps) {
 							onChange={(quantity) => setItemQuantity(item.productId, quantity)}
 						/>
 
-						<p className="font-display text-xl font-bold text-foreground">
+						<p
+							className="font-display text-xl font-bold text-foreground"
+							style={{
+								viewTransitionName: `price-${item.productId}`,
+							}}
+						>
 							{formatPriceCents(item.unitPriceCents * item.quantity)}
 						</p>
 					</div>
