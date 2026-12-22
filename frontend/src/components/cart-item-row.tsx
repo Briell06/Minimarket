@@ -3,7 +3,10 @@ import { Trash2Icon } from "lucide-react";
 import type { CartItem } from "#/lib/cart-store";
 import { MAX_CART_ITEM_QUANTITY, useCartStore } from "#/lib/cart-store";
 import { formatPriceCents } from "#/lib/format";
-import { productImageTransitionStyle } from "#/lib/view-transitions";
+import {
+	productImageTransitionStyle,
+	productTransitionStyle,
+} from "#/lib/view-transitions";
 import { QuantityStepper } from "./quantity-stepper";
 import { Button } from "./ui/button";
 
@@ -49,7 +52,7 @@ export function CartItemRow({ item }: CartItemRowProps) {
 								to="/producto/$id"
 								params={{ id: item.productId }}
 								className="rounded-sm font-display text-lg leading-snug font-bold text-foreground underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-								style={{ viewTransitionName: `name-${item.productId}` }}
+								style={productTransitionStyle(item.productId, "name")}
 							>
 								{item.name}
 							</Link>
@@ -60,9 +63,6 @@ export function CartItemRow({ item }: CartItemRowProps) {
 						<Button
 							type="button"
 							variant="ghost"
-							style={{
-								viewTransitionName: `remove-from-cart-${item.productId}`,
-							}}
 							size="icon-xl"
 							aria-label={`Quitar ${item.name} del carrito`}
 							className="shrink-0 text-muted-foreground hover:text-destructive"
@@ -75,7 +75,7 @@ export function CartItemRow({ item }: CartItemRowProps) {
 					<div className="mt-auto flex flex-wrap items-center justify-between gap-3">
 						<QuantityStepper
 							variant="compact"
-							style={{ viewTransitionName: `quantity-${item.productId}` }}
+							style={productTransitionStyle(item.productId, "quantity")}
 							value={item.quantity}
 							min={1}
 							max={MAX_CART_ITEM_QUANTITY}
@@ -87,9 +87,7 @@ export function CartItemRow({ item }: CartItemRowProps) {
 
 						<p
 							className="font-display text-xl font-bold text-foreground"
-							style={{
-								viewTransitionName: `price-${item.productId}`,
-							}}
+							style={productTransitionStyle(item.productId, "price")}
 						>
 							{formatPriceCents(item.unitPriceCents * item.quantity)}
 						</p>

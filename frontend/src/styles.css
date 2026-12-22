@@ -185,12 +185,128 @@ code {
   display: none;
 }
 
-/* Keep the sticky navbar above animated card/image groups during view transitions. */
+/* -------------------------------------------------------------------------- */
+/* View Transitions                                                           */
+/* -------------------------------------------------------------------------- */
+
+/* Base motion for named snapshots; individual elements can override below. */
+::view-transition-group(*) {
+  animation-duration: 360ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 240ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Shared product imagery morphs between grid, detail, and cart. */
+::view-transition-group(.product-image) {
+  animation-duration: 420ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+::view-transition-old(.product-image),
+::view-transition-new(.product-image) {
+  object-fit: cover;
+}
+
+/* The sticky header stays pinned and above animated product snapshots. */
+.site-header {
+  view-transition-name: site-header;
+}
+
 ::view-transition-group(site-header) {
   z-index: 100;
+  animation: none;
+}
+
+::view-transition-old(site-header),
+::view-transition-new(site-header) {
+  animation: none;
+}
+
+/* Route navigation: subtle directional cross-fade. The router only attaches
+   these types to pathname changes. */
+@keyframes view-transition-page-out-forward {
+  to {
+    opacity: 0;
+    transform: translateY(-0.5rem);
+  }
+}
+
+@keyframes view-transition-page-in-forward {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+}
+
+@keyframes view-transition-page-out-back {
+  to {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+}
+
+@keyframes view-transition-page-in-back {
+  from {
+    opacity: 0;
+    transform: translateY(-0.5rem);
+  }
+}
+
+html:active-view-transition-type(forward)::view-transition-old(root) {
+  animation: view-transition-page-out-forward 220ms
+    cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+html:active-view-transition-type(forward)::view-transition-new(root) {
+  animation: view-transition-page-in-forward 220ms cubic-bezier(0.22, 1, 0.36, 1)
+    both;
+}
+
+html:active-view-transition-type(back)::view-transition-old(root) {
+  animation: view-transition-page-out-back 220ms cubic-bezier(0.22, 1, 0.36, 1)
+    both;
+}
+
+html:active-view-transition-type(back)::view-transition-new(root) {
+  animation: view-transition-page-in-back 220ms cubic-bezier(0.22, 1, 0.36, 1)
+    both;
+}
+
+/* Same-document interactions keep the page snapshot static so only the named
+   elements that changed animate. */
+html:active-view-transition-type(gallery)::view-transition-old(root),
+html:active-view-transition-type(gallery)::view-transition-new(root),
+html:active-view-transition-type(add-to-cart)::view-transition-old(root),
+html:active-view-transition-type(add-to-cart)::view-transition-new(root) {
+  animation: none;
+}
+
+html:active-view-transition-type(gallery)::view-transition-group(.product-image) {
+  animation-duration: 280ms;
+}
+
+html:active-view-transition-type(add-to-cart)::view-transition-group(*) {
+  animation-duration: 200ms;
+}
+
+html:active-view-transition-type(add-to-cart)::view-transition-old(*),
+html:active-view-transition-type(add-to-cart)::view-transition-new(*) {
+  animation-duration: 160ms;
 }
 
 @media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-image-pair(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+
   *,
   *::before,
   *::after {

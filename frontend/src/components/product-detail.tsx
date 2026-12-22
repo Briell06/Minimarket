@@ -11,7 +11,10 @@ import { MAX_CART_ITEM_QUANTITY, useCartStore } from "#/lib/cart-store";
 import { formatPrice } from "#/lib/format";
 import { emptyProductSearch } from "#/lib/product-search";
 import { cn } from "#/lib/utils";
-import { runViewTransition } from "#/lib/view-transitions";
+import {
+	productTransitionStyle,
+	runViewTransition,
+} from "#/lib/view-transitions";
 import { Breadcrumbs } from "./breadcrumbs";
 import { ProductGallery } from "./product-gallery";
 import { QuantityStepper } from "./quantity-stepper";
@@ -44,24 +47,36 @@ export function ProductDetail({ product }: ProductDetailProps) {
 		resetAdded();
 	}
 
-	function handleAddToCart() {
-		runViewTransition(() => {
-			addItem(
-				{
-					productId: product.id,
-					slug: product.slug,
-					name: product.name,
-					unitPriceCents: Math.round(displayPrice * 100),
-					imageUrl: selectedImage?.thumbUrl ?? selectedImage?.url ?? null,
-				},
-				quantity,
-			);
-			markAdded();
+	function handleSelectImage(imageId: string) {
+		if (imageId === selectedImageId) {
+			return;
+		}
+		runViewTransition(() => setSelectedImageId(imageId), {
+			types: ["gallery"],
 		});
 	}
 
+	function handleAddToCart() {
+		runViewTransition(
+			() => {
+				addItem(
+					{
+						productId: product.id,
+						slug: product.slug,
+						name: product.name,
+						unitPriceCents: Math.round(displayPrice * 100),
+						imageUrl: selectedImage?.thumbUrl ?? selectedImage?.url ?? null,
+					},
+					quantity,
+				);
+				markAdded();
+			},
+			{ types: ["add-to-cart"] },
+		);
+	}
+
 	return (
-		<article className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8 lg:py-14">
+		<article className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8 lg:py-14">
 			<Breadcrumbs
 				className="mb-5 sm:mb-7"
 				items={[
@@ -75,19 +90,19 @@ export function ProductDetail({ product }: ProductDetailProps) {
 				]}
 			/>
 
-			<div className="grid gap-8 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] lg:items-start lg:gap-12 xl:gap-16">
+			<div className="grid gap-8 lg:grid-cols-2 lg:items-start lg:gap-12 xl:gap-16">
 				<ProductGallery
 					product={product}
 					images={images}
 					selectedImage={selectedImage}
-					onSelectImage={setSelectedImageId}
+					onSelectImage={handleSelectImage}
 				/>
 
 				<div className="flex flex-col gap-6 lg:sticky lg:top-28 lg:self-start">
 					<div className="flex flex-col gap-4">
 						{hasDiscount && (
 							<Badge
-								style={{ viewTransitionName: `discount-badge-${product.id}` }}
+								style={productTransitionStyle(product.id, "discount-badge")}
 								className="w-fit border border-primary/10 bg-discount px-3 py-1 text-xs font-bold text-foreground hover:bg-discount"
 							>
 								Oferta
@@ -95,7 +110,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
 						)}
 
 						<h1
-							style={{ viewTransitionName: `name-${product.id}` }}
+							style={productTransitionStyle(product.id, "name")}
 							className="text-balance font-display text-4xl leading-[0.98] font-bold tracking-[-0.035em] text-foreground sm:text-5xl xl:text-[3.5rem]"
 						>
 							{product.name}
@@ -113,7 +128,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
 					>
 						<div className="flex flex-wrap items-end gap-x-3 gap-y-2">
 							<span
-								style={{ viewTransitionName: `price-${product.id}` }}
+								style={productTransitionStyle(product.id, "price")}
 								className="font-display text-4xl leading-none font-bold tracking-[-0.02em] text-foreground sm:text-5xl"
 							>
 								{formatPrice(displayPrice)}
@@ -121,9 +136,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
 							{hasDiscount && originalPrice !== undefined && (
 								<>
 									<span
-										style={{
-											viewTransitionName: `original-price-${product.id}`,
-										}}
+										style={productTransitionStyle(product.id, "original-price")}
 										className="pb-0.5 text-lg text-muted-foreground line-through"
 									>
 										{formatPrice(originalPrice)}
@@ -144,7 +157,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
 					<div className="rounded-3xl border border-primary/15 bg-card p-4 sm:p-5">
 						<div className="grid gap-4 sm:grid-cols-[11rem_minmax(0,1fr)] sm:items-end">
 							<QuantityStepper
-								style={{ viewTransitionName: `quantity-${product.id}` }}
+								style={productTransitionStyle(product.id, "quantity")}
 								value={quantity}
 								min={1}
 								max={MAX_CART_ITEM_QUANTITY}
@@ -156,9 +169,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
 								type="button"
 								variant="accent"
 								size="xl"
-								style={{
-									viewTransitionName: `add-to-cart-${product.id}`,
-								}}
+								style={productTransitionStyle(product.id, "add-to-cart")}
 								className="min-h-12 w-full text-base font-semibold shadow-[0_14px_26px_-18px_rgba(156,87,30,0.9)]"
 								onClick={handleAddToCart}
 							>

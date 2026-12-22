@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useRef } from "react";
 import { Breadcrumbs } from "#/components/breadcrumbs";
 import { CartItemRow } from "#/components/cart-item-row";
 import { CartSummary } from "#/components/cart-summary";
@@ -12,6 +13,7 @@ import {
 	useCartTotalCents,
 } from "#/lib/cart-store";
 import { cartPageHead } from "#/lib/seo";
+import { reduceMotionPreferred } from "#/lib/view-transitions";
 
 export const Route = createFileRoute("/carrito")({
 	head: () => cartPageHead(),
@@ -26,6 +28,22 @@ function CartPage() {
 	const hasItems = hydrated && items.length > 0;
 	const productCountLabel =
 		itemCount === 1 ? "1 producto" : `${itemCount} productos`;
+	const hadItemsRef = useRef(false);
+
+	useEffect(() => {
+		if (!hydrated) {
+			return;
+		}
+
+		if (hadItemsRef.current && items.length === 0) {
+			window.scrollTo({
+				top: 0,
+				behavior: reduceMotionPreferred() ? "auto" : "smooth",
+			});
+		}
+
+		hadItemsRef.current = items.length > 0;
+	}, [hydrated, items.length]);
 
 	return (
 		<article className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12">

@@ -1,5 +1,5 @@
 import { useForm } from "@tanstack/react-form";
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { SearchIcon } from "lucide-react";
 import {
 	emptyProductSearch,
@@ -26,6 +26,9 @@ export function NavbarSearchForm({
 	onSubmitted,
 }: NavbarSearchFormProps) {
 	const navigate = useNavigate();
+	const pathname = useRouterState({
+		select: (state) => state.location.pathname,
+	});
 	const form = useForm({
 		defaultValues: { search: "" },
 		validators: { onSubmit: productSearchFormSchema },
@@ -36,6 +39,7 @@ export function NavbarSearchForm({
 			await navigate({
 				to: "/productos",
 				search: { ...emptyProductSearch, search },
+				viewTransition: pathname === "/productos" ? false : undefined,
 			});
 		},
 	});
