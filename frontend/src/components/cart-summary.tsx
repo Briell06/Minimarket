@@ -1,5 +1,10 @@
+import { useAuth, useClerk } from "@clerk/tanstack-react-start";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeftIcon, MessageCircleIcon } from "lucide-react";
+import {
+	ArrowLeftIcon,
+	MessageCircleIcon,
+	UserRoundPlusIcon,
+} from "lucide-react";
 import { useState } from "react";
 import { selectCartItems, useCartStore } from "#/lib/cart-store";
 import { formatPriceCents } from "#/lib/format";
@@ -19,7 +24,12 @@ export function CartSummary({ itemCount, totalCents }: CartSummaryProps) {
 	const clearCart = useCartStore((state) => state.clearCart);
 	const items = useCartStore(selectCartItems);
 	const [confirmClear, setConfirmClear] = useState(false);
+	const { isLoaded, isSignedIn } = useAuth();
+	const clerk = useClerk();
 	const whatsappUrl = createWhatsAppOrderUrl(items);
+	const hasItems = items.length > 0 && itemCount > 0;
+	const canBuy = hasItems && isLoaded && isSignedIn;
+	const isSignedOut = isLoaded && !isSignedIn;
 
 	return (
 		<aside
@@ -64,20 +74,50 @@ export function CartSummary({ itemCount, totalCents }: CartSummaryProps) {
 					</div>
 
 					<p className="text-sm leading-6 text-muted-foreground">
-						Se abrirá WhatsApp con el resumen de tu pedido listo para enviar.
+						{!hasItems
+							? "Añade productos al carrito para poder comprar."
+							: isSignedOut
+								? "Regístrate o inicia sesión para enviar tu pedido por WhatsApp."
+								: "Se abrirá WhatsApp con el resumen de tu pedido listo para enviar."}
 					</p>
 
-					<Button
-						asChild
-						variant="accent"
-						size="xl"
-						className="w-full font-semibold"
-					>
-						<a href={whatsappUrl} target="_blank" rel="noopener noreferrer">
-							<WhatsAppIcon data-icon="inline-start" className="size-4" />
-							Comprar por WhatsApp
-						</a>
-					</Button>
+					{canBuy ? (
+						<Button
+							asChild
+							variant="accent"
+							size="xl"
+							className="w-full font-semibold"
+						>
+							<a href={whatsappUrl} target="_blank" rel="noopener noreferrer">
+								<WhatsAppIcon data-icon="inline-start" className="size-4" />
+								Comprar por WhatsApp
+							</a>
+						</Button>
+					) : (
+						<Button
+							type="button"
+							variant="accent"
+							size="xl"
+							className="w-full font-semibold"
+							disabled={!hasItems || !isLoaded}
+							onClick={() => clerk.openSignUp()}
+						>
+							{isSignedOut ? (
+								<>
+									<UserRoundPlusIcon
+										data-icon="inline-start"
+										aria-hidden="true"
+									/>
+									Regístrate para comprar
+								</>
+							) : (
+								<>
+									<WhatsAppIcon data-icon="inline-start" className="size-4" />
+									Comprar por WhatsApp
+								</>
+							)}
+						</Button>
+					)}
 
 					<Button
 						asChild
