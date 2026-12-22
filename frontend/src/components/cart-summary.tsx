@@ -113,6 +113,15 @@ export function CartSummary({ itemCount, totalCents }: CartSummaryProps) {
 									onClick={() => {
 										clearCart();
 										setConfirmClear(false);
+										if (typeof window !== "undefined") {
+											const prefersReducedMotion = window.matchMedia(
+												"(prefers-reduced-motion: reduce)",
+											).matches;
+											window.scrollTo({
+												top: 0,
+												behavior: prefersReducedMotion ? "auto" : "smooth",
+											});
+										}
 									}}
 								>
 									Sí, vaciar

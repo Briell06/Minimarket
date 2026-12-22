@@ -34,11 +34,11 @@ export function ProductGallery({
 	}
 
 	return (
-		<div className="flex flex-col gap-4">
+		<div className="mx-auto flex w-full max-w-lg flex-col gap-4">
 			<div
 				className={cn(
 					"grid gap-3 sm:gap-4",
-					images.length > 1 && "sm:grid-cols-[5.5rem_minmax(0,1fr)]",
+					images.length > 1 && "sm:grid-cols-[4.5rem_minmax(0,1fr)]",
 				)}
 			>
 				{images.length > 1 && (

@@ -75,7 +75,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
 				]}
 			/>
 
-			<div className="grid gap-8 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] lg:items-start lg:gap-12 xl:gap-16">
+			<div className="grid gap-8 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-start lg:gap-10 xl:grid-cols-[minmax(0,32rem)_minmax(0,1fr)] xl:gap-14">
 				<ProductGallery
 					product={product}
 					images={images}
