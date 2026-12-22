@@ -44,7 +44,7 @@
 - [x] Carrito editable con Zustand + localStorage.
 - [ ] `/checkout`: formulario de cliente, `POST /api/orders`, confirmación y enlace `wa.me` con resumen.
 - [ ] Revisar imágenes/`thumbUrl` y optimización frontend.
-- [ ] SEO completo por ruta (meta, OG, sitemap, JSON-LD).
+- [x] SEO completo por ruta: meta, canonical, Open Graph/Twitter, JSON-LD, `robots.txt`, `sitemap.xml` dinámico, favicon y manifest (`VITE_SITE_URL`).
 
 ## F3 — Panel de administración (pendiente)
 

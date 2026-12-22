@@ -22,7 +22,7 @@ A professional e-commerce mini-market selling groceries, food, household goods, 
 - **Deployment**: Docker to IONOS (prod), Render (preview). Not configured yet.
 - **Error handling**: Product not found, API errors, empty states, and network errors handled in storefront.
 - **Analytics**: Not needed for now.
-- **SEO**: SSR with per-route meta tags is partially present; sitemap and JSON-LD are pending.
+- **SEO**: SSR per-route meta tags, canonical URLs, Open Graph/Twitter cards, JSON-LD (`WebSite`, `OnlineStore`, `Product`, `BreadcrumbList`, `CollectionPage`, `ItemList`), `robots.txt`, dynamic `sitemap.xml`, favicon and web manifest implemented. Set `VITE_SITE_URL` for production canonical/OG URLs.
 - **Images**: Backend validates and optimizes uploads to WebP/JPEG and creates thumbnails; admin upload UI is pending.
 
 ---
@@ -115,7 +115,7 @@ A professional e-commerce mini-market selling groceries, food, household goods, 
 - `lib/cart-store.ts` Zustand v2 persistence keyed by `productId`
 - `lib/product-search.ts` / `lib/api-filters.ts` search params and query-string generation
 
-**Still missing:** checkout flow (`POST /api/orders` + WhatsApp link), admin studio UI, full SEO/sitemap, image upload UI.
+**Still missing:** checkout flow (`POST /api/orders` + WhatsApp link), admin studio UI, image upload UI.
 
 ---
 
@@ -193,6 +193,7 @@ A professional e-commerce mini-market selling groceries, food, household goods, 
 ### Frontend
 
 - `API_BASE_URL` — URL of the Rust API used by server functions (default: `http://localhost:8080/api`)
+- `VITE_SITE_URL` — public origin used for canonical URLs, Open Graph, sitemap and robots (default: `http://localhost:3000`; set to production URL)
 - Clerk keys: `VITE_CLERK_PUBLISHABLE_KEY` / Clerk secret key for server runtime.
 
 ---

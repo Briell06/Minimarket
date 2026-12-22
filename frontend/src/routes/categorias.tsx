@@ -7,14 +7,17 @@ import {
 	categoriesQueryOptions,
 	useSuspenseCategories,
 } from "#/lib/queries";
+import { categoriesPageHead } from "#/lib/seo";
 
 export const Route = createFileRoute("/categorias")({
 	loader: async ({ context: { queryClient } }) => {
-		await queryClient.query({
+		const categories = await queryClient.query({
 			...categoriesQueryOptions(),
 			staleTime: API_CACHE_TIME_MS,
 		});
+		return { categories };
 	},
+	head: ({ loaderData }) => categoriesPageHead(loaderData?.categories ?? []),
 	staleTime: API_CACHE_TIME_MS,
 	pendingComponent: CategoriesPending,
 	errorComponent: CategoriesError,

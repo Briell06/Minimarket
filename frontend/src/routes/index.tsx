@@ -8,6 +8,7 @@ import {
 	API_CACHE_TIME_MS,
 	featuredCategoriesQueryOptions,
 } from "#/lib/queries";
+import { homePageHead } from "#/lib/seo";
 
 export const Route = createFileRoute("/")({
 	loader: async ({ context: { queryClient } }) => {
@@ -19,26 +20,7 @@ export const Route = createFileRoute("/")({
 	staleTime: API_CACHE_TIME_MS,
 	pendingComponent: HomePending,
 	errorComponent: HomeError,
-	head: () => ({
-		meta: [
-			{ title: "Boommarket | Tu mercado, a un mensaje de distancia" },
-			{
-				name: "description",
-				content:
-					"Elige frutas, despensa y lo que falta en casa. Arma tu carrito y confirma tu pedido por WhatsApp en Boommarket.",
-			},
-			{
-				property: "og:title",
-				content: "Boommarket | Tu mercado, a un mensaje de distancia",
-			},
-			{
-				property: "og:description",
-				content:
-					"Elige tus productos, arma tu carrito y confirma tu pedido por WhatsApp.",
-			},
-			{ property: "og:type", content: "website" },
-		],
-	}),
+	head: () => homePageHead(),
 	component: Home,
 });
 

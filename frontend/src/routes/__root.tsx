@@ -11,6 +11,7 @@ import { Navbar } from "#/components/navbar";
 import { useCartHydration } from "#/hooks/use-cart-hydration";
 import ClerkProvider from "#/integrations/clerk/provider";
 import TanStackQueryDevtools from "#/integrations/tanstack-query/devtools";
+import { createRootHead } from "#/lib/seo";
 import appCss from "../styles.css?url";
 
 interface MyRouterContext {
@@ -18,26 +19,7 @@ interface MyRouterContext {
 }
 
 export const Route = createRootRouteWithContext<MyRouterContext>()({
-	head: () => ({
-		meta: [
-			{
-				charSet: "utf-8",
-			},
-			{
-				name: "viewport",
-				content: "width=device-width, initial-scale=1",
-			},
-			{
-				title: "Boommarket | Tu compra de todos los días",
-			},
-		],
-		links: [
-			{
-				rel: "stylesheet",
-				href: appCss,
-			},
-		],
-	}),
+	head: () => createRootHead(appCss),
 	shellComponent: RootDocument,
 });
 

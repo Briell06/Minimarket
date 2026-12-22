@@ -9,7 +9,7 @@ This file gives AI agents context about **Boommarket**, a Mini-Market E-Commerce
 This is a **production product** (not a learning project). It is **partially implemented**.
 
 - **Backend** (Rust/Axum): Substantially built — product catalog, categories, images, orders, admin API, rate limiting, security headers. Uses **PostgreSQL** via SQLx.
-- **Frontend** (Tanstack Start): Storefront implemented — home, categories, product listing, product detail, cart with Zustand/localStorage persistence, and typed server functions for the API. Checkout, admin studio UI, and full SEO are still pending.
+- **Frontend** (Tanstack Start): Storefront implemented — home, categories, product listing, product detail, cart with Zustand/localStorage persistence, typed server functions for the API, and per-route SEO (canonical, OG/Twitter, JSON-LD, robots.txt, dynamic sitemap.xml). Checkout and admin studio UI are still pending.
 - **Database**: Backend owns the schema and has 9 migrations. Final tables are `products`, `categories`, `product_images`, `orders`, and `order_items`. The frontend has no ORM/DB access — it talks to the Rust API directly.
 
 ---
@@ -147,7 +147,7 @@ Minimarket/
 - Tanstack Router with `defaultViewTransition: true`, `scrollRestoration: true`
 - CSRF middleware + Clerk middleware on server functions
 - No ORM or direct database access — frontend reads/writes through the Rust API
-- Not yet built: checkout flow (`POST /api/orders` + WhatsApp), admin studio UI, sitemap/full SEO
+- Checkout and admin studio UI are not yet built; frontend SEO (meta/OG/Twitter, canonical, JSON-LD, robots.txt, sitemap.xml, favicon/manifest) is implemented.
 
 ---
 
@@ -213,7 +213,7 @@ Minimarket/
 | Categories                      | ✅ Public page, category filter, admin API                           |
 | Checkout / WhatsApp flow        | ❌ Cart page exists; order submission and `wa.me` link missing       |
 | Admin Studio UI                 | ❌ Backend API exists; frontend admin UI missing                     |
-| SEO (SSR meta tags, sitemap)    | ❌ Partial metadata only; sitemap/JSON-LD missing                    |
+| SEO (SSR meta tags, sitemap)    | ✅ Per-route meta/canonical/OG/Twitter, JSON-LD, robots.txt, dynamic sitemap, favicon and manifest (`VITE_SITE_URL`) |
 | Image optimization              | ✅ Backend validates/optimizes; admin upload UI missing              |
 | Docker deploy                   | ❌ No Dockerfile yet                                                 |
 | Render preview deploy           | ❌ Not configured                                                    |
@@ -226,7 +226,7 @@ Minimarket/
 1. Build checkout flow with `POST /api/orders` + WhatsApp summary link.
 2. Build admin studio UI (login, products, categories, images, orders).
 3. Connect Clerk JWT verification to backend admin endpoints (replacing custom HMAC long-term).
-4. Complete SEO (meta, sitemap, JSON-LD) and image optimization on frontend.
+4. Finish remaining image optimization on frontend (responsive sizes/srcset).
 5. Dockerfile + Render preview + IONOS production deploy.
 
 ## Useful Commands

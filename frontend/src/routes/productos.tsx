@@ -5,6 +5,7 @@ import { ProductCard } from "#/components/product-card";
 import { ProductsError } from "#/components/products-error";
 import { ProductsPending } from "#/components/products-pending";
 import { Button } from "#/components/ui/button";
+import type { Category } from "#/lib/api-types";
 import {
 	emptyProductSearch,
 	productFiltersFromSearch,
@@ -12,19 +13,46 @@ import {
 } from "#/lib/product-search";
 import {
 	API_CACHE_TIME_MS,
+	categoriesQueryOptions,
 	productsQueryOptions,
 	useSuspenseProducts,
 } from "#/lib/queries";
+import { productsPageHead } from "#/lib/seo";
 
 export const Route = createFileRoute("/productos")({
 	validateSearch: productSearchSchema,
 	loaderDeps: ({ search }) => productFiltersFromSearch(search),
 	loader: async ({ context: { queryClient }, deps }) => {
-		await queryClient.infiniteQuery({
+		const products = await queryClient.infiniteQuery({
 			...productsQueryOptions(deps),
 			staleTime: API_CACHE_TIME_MS,
 		});
+		let category: Category | null = null;
+		if (deps.category) {
+			const categories = await queryClient
+				.query({
+					...categoriesQueryOptions(),
+					staleTime: API_CACHE_TIME_MS,
+				})
+				.catch(() => []);
+			category = categories.find((item) => item.slug === deps.category) ?? null;
+		}
+
+		return {
+			filters: deps,
+			category,
+			items:
+				products.pages[0]?.items
+					.slice(0, 24)
+					.map(({ id, name }) => ({ id, name })) ?? [],
+		};
 	},
+	head: ({ loaderData }) =>
+		productsPageHead({
+			filters: loaderData?.filters ?? {},
+			category: loaderData?.category ?? null,
+			items: loaderData?.items ?? [],
+		}),
 	staleTime: API_CACHE_TIME_MS,
 	pendingComponent: ProductsPending,
 	errorComponent: ProductsError,

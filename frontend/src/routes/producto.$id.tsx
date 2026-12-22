@@ -8,6 +8,7 @@ import {
 	productQueryOptions,
 	useSuspenseProduct,
 } from "#/lib/queries";
+import { productNotFoundHead, productPageHead } from "#/lib/seo";
 
 function isNotFoundError(error: unknown) {
 	return (
@@ -21,10 +22,11 @@ function isNotFoundError(error: unknown) {
 export const Route = createFileRoute("/producto/$id")({
 	loader: async ({ context: { queryClient }, params: { id } }) => {
 		try {
-			await queryClient.query({
+			const product = await queryClient.query({
 				...productQueryOptions(id),
 				staleTime: API_CACHE_TIME_MS,
 			});
+			return { product };
 		} catch (error) {
 			if (isNotFoundError(error)) {
 				throw notFound();
@@ -32,6 +34,10 @@ export const Route = createFileRoute("/producto/$id")({
 			throw error;
 		}
 	},
+	head: ({ loaderData }) =>
+		loaderData?.product
+			? productPageHead(loaderData.product)
+			: productNotFoundHead(),
 	staleTime: API_CACHE_TIME_MS,
 	pendingComponent: ProductPending,
 	errorComponent: ProductError,

@@ -11,8 +11,12 @@ import {
 	useCartStore,
 	useCartTotalCents,
 } from "#/lib/cart-store";
+import { cartPageHead } from "#/lib/seo";
 
-export const Route = createFileRoute("/carrito")({ component: CartPage });
+export const Route = createFileRoute("/carrito")({
+	head: () => cartPageHead(),
+	component: CartPage,
+});
 
 function CartPage() {
 	const hydrated = useCartStore(selectCartHydrated);
