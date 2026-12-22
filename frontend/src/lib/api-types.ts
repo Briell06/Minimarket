@@ -37,6 +37,7 @@ export const categorySchema = z.object({
 	slug: z.string(),
 	name: z.string(),
 	description: z.string(),
+	imageUrl: z.string(),
 	sortOrder: z.number().int(),
 	visible: z.boolean(),
 	productCount: z.number().int(),
@@ -190,6 +191,7 @@ export const categoryInputSchema = z.object({
 	name: z.string().trim().min(1),
 	description: z.string().nullable().optional(),
 	slug: z.string().nullable().optional(),
+	imageUrl: z.string().nullable().optional(),
 	sortOrder: z.number().int().optional(),
 	visible: z.boolean().optional(),
 });

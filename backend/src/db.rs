@@ -79,7 +79,7 @@ pub const CATALOGO_WHERE: &str = "p.published = TRUE \
 pub async fn list_categories(
     axum::extract::State(state): axum::extract::State<AppState>,
 ) -> Result<axum::Json<Vec<CategoryRow>>, StatusCode> {
-    let rows = query_as::<_, CategoryRow>("SELECT c.id, c.slug, c.name, c.description, c.sort_order, c.visible, COUNT(p.id) FILTER (WHERE p.published = TRUE) AS product_count, c.created_at, c.updated_at FROM categories c LEFT JOIN products p ON p.category_id = c.id WHERE c.visible = TRUE GROUP BY c.id ORDER BY c.sort_order, c.name")
+    let rows = query_as::<_, CategoryRow>("SELECT c.id, c.slug, c.name, c.description, c.image_url, c.sort_order, c.visible, COUNT(p.id) FILTER (WHERE p.published = TRUE) AS product_count, c.created_at, c.updated_at FROM categories c LEFT JOIN products p ON p.category_id = c.id WHERE c.visible = TRUE GROUP BY c.id ORDER BY c.sort_order, c.name")
         .fetch_all(&state.db).await.map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     Ok(axum::Json(rows))
 }
@@ -88,7 +88,7 @@ pub async fn list_categories(
 pub async fn list_featured_categories(
     axum::extract::State(state): axum::extract::State<AppState>,
 ) -> Result<axum::Json<Vec<CategoryRow>>, StatusCode> {
-    let rows = query_as::<_, CategoryRow>("SELECT c.id, c.slug, c.name, c.description, c.sort_order, c.visible, COUNT(p.id) AS product_count, c.created_at, c.updated_at FROM categories c JOIN products p ON p.category_id = c.id AND p.published = TRUE WHERE c.visible = TRUE GROUP BY c.id ORDER BY MAX(p.created_at) DESC, c.sort_order, c.name LIMIT 3")
+    let rows = query_as::<_, CategoryRow>("SELECT c.id, c.slug, c.name, c.description, c.image_url, c.sort_order, c.visible, COUNT(p.id) AS product_count, c.created_at, c.updated_at FROM categories c JOIN products p ON p.category_id = c.id AND p.published = TRUE WHERE c.visible = TRUE GROUP BY c.id ORDER BY MAX(p.created_at) DESC, c.sort_order, c.name LIMIT 3")
         .fetch_all(&state.db).await.map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     Ok(axum::Json(rows))
 }
@@ -99,7 +99,7 @@ pub async fn admin_categories(
     headers: HeaderMap,
 ) -> Result<axum::Json<Vec<CategoryRow>>, StatusCode> {
     if !crate::models::is_admin(&state, &headers) { return Err(StatusCode::UNAUTHORIZED); }
-    let rows = query_as::<_, CategoryRow>("SELECT c.id, c.slug, c.name, c.description, c.sort_order, c.visible, COUNT(p.id) AS product_count, c.created_at, c.updated_at FROM categories c LEFT JOIN products p ON p.category_id = c.id GROUP BY c.id ORDER BY c.sort_order, c.name")
+    let rows = query_as::<_, CategoryRow>("SELECT c.id, c.slug, c.name, c.description, c.image_url, c.sort_order, c.visible, COUNT(p.id) AS product_count, c.created_at, c.updated_at FROM categories c LEFT JOIN products p ON p.category_id = c.id GROUP BY c.id ORDER BY c.sort_order, c.name")
         .fetch_all(&state.db).await.map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     Ok(axum::Json(rows))
 }

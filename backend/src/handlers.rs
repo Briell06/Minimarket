@@ -329,8 +329,8 @@ pub async fn create_category(
     let id = uuid::Uuid::new_v4().to_string();
     let slug = req.slug.as_deref().map(slugify).filter(|s| !s.is_empty()).unwrap_or_else(|| slugify(&req.name));
     let timestamp = now();
-    query("INSERT INTO categories (id, slug, name, description, sort_order, visible, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)")
-        .bind(&id).bind(&slug).bind(req.name.trim()).bind(req.description.unwrap_or_default().trim()).bind(req.sort_order.max(0)).bind(req.visible).bind(&timestamp).bind(&timestamp)
+    query("INSERT INTO categories (id, slug, name, description, image_url, sort_order, visible, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)")
+        .bind(&id).bind(&slug).bind(req.name.trim()).bind(req.description.unwrap_or_default().trim()).bind(req.image_url.unwrap_or_default().trim()).bind(req.sort_order.max(0)).bind(req.visible).bind(&timestamp).bind(&timestamp)
         .execute(&state.db).await.map_err(|e| if is_unique(&e) { conflict(format!("Ya existe una categoria con el identificador \"{}\".", slug)) } else { bad("No se pudo crear la categoria.") })?;
     Ok((StatusCode::CREATED, Json(json!({"id": id, "slug": slug}))).into_response())
 }
@@ -344,8 +344,9 @@ pub async fn update_category(
     if !is_admin(&state, &headers) { return Ok(StatusCode::UNAUTHORIZED.into_response()) }
     if req.name.trim().is_empty() { return Err(bad("El nombre de la categoria es obligatorio.")); }
     let slug = req.slug.as_deref().map(slugify).filter(|s| !s.is_empty());
-    let result = query("UPDATE categories SET slug=COALESCE(NULLIF($1, ''), slug), name=$2, description=$3, sort_order=$4, visible=$5, updated_at=$6 WHERE id=$7")
-        .bind(slug).bind(req.name.trim()).bind(req.description.unwrap_or_default().trim()).bind(req.sort_order.max(0)).bind(req.visible).bind(now()).bind(id)
+    let image_url = req.image_url.map(|value| value.trim().to_string());
+    let result = query("UPDATE categories SET slug=COALESCE(NULLIF($1, ''), slug), name=$2, description=$3, image_url=COALESCE($4::text, image_url), sort_order=$5, visible=$6, updated_at=$7 WHERE id=$8")
+        .bind(slug).bind(req.name.trim()).bind(req.description.unwrap_or_default().trim()).bind(image_url.as_deref()).bind(req.sort_order.max(0)).bind(req.visible).bind(now()).bind(id)
         .execute(&state.db).await.map_err(|e| if is_unique(&e) { conflict("El identificador de la categoria ya existe.".into()) } else { bad("No se pudo actualizar la categoria.") })?;
     Ok(if result.rows_affected() == 0 { StatusCode::NOT_FOUND } else { StatusCode::NO_CONTENT }.into_response())
 }

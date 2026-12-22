@@ -237,6 +237,8 @@ pub struct CategoryRow {
     pub slug: String,
     pub name: String,
     pub description: String,
+    #[serde(rename = "imageUrl")]
+    pub image_url: String,
     #[serde(rename = "sortOrder")]
     pub sort_order: i64,
     pub visible: bool,
@@ -354,6 +356,8 @@ pub struct CategoryInput {
     pub name: String,
     pub description: Option<String>,
     pub slug: Option<String>,
+    #[serde(rename = "imageUrl")]
+    pub image_url: Option<String>,
     #[serde(rename = "sortOrder", default)]
     pub sort_order: i64,
     #[serde(default = "default_visible")]

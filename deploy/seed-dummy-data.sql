@@ -9,13 +9,13 @@
 
 BEGIN;
 
-INSERT INTO categories (id, slug, name, description, sort_order, visible, created_at, updated_at) VALUES
-  ('cat-frutas-verduras', 'frutas-y-verduras', 'Frutas y verduras', 'Frutas y verduras frescas para tu mesa.', 1, TRUE, '2026-12-01T09:00:00+00:00', '2026-12-01T09:00:00+00:00'),
-  ('cat-panaderia', 'panaderia', 'Panadería', 'Panes y horneados para tu mesa.', 2, TRUE, '2026-12-01T09:05:00+00:00', '2026-12-01T09:05:00+00:00'),
-  ('cat-despensa', 'despensa', 'Despensa', 'Aceites, granos y básicos para tu cocina.', 3, TRUE, '2026-12-01T09:10:00+00:00', '2026-12-01T09:10:00+00:00'),
-  ('cat-lacteos', 'lacteos', 'Lácteos y huevos', 'Leche, quesos, yogures y huevos frescos.', 4, TRUE, '2026-12-01T09:15:00+00:00', '2026-12-01T09:15:00+00:00'),
-  ('cat-bebidas', 'bebidas', 'Bebidas', 'Agua, zumos, cafés e infusiones.', 5, TRUE, '2026-12-01T09:20:00+00:00', '2026-12-01T09:20:00+00:00'),
-  ('cat-limpieza', 'limpieza-hogar', 'Limpieza y hogar', 'Productos para el cuidado de tu casa.', 6, TRUE, '2026-12-01T09:25:00+00:00', '2026-12-01T09:25:00+00:00')
+INSERT INTO categories (id, slug, name, description, image_url, sort_order, visible, created_at, updated_at) VALUES
+  ('cat-frutas-verduras', 'frutas-y-verduras', 'Frutas y verduras', 'Frutas y verduras frescas para tu mesa.', '/media/categories/frutas-y-verduras.webp', 1, TRUE, '2026-12-01T09:00:00+00:00', '2026-12-01T09:00:00+00:00'),
+  ('cat-panaderia', 'panaderia', 'Panadería', 'Panes y horneados para tu mesa.', '/media/categories/panaderia.webp', 2, TRUE, '2026-12-01T09:05:00+00:00', '2026-12-01T09:05:00+00:00'),
+  ('cat-despensa', 'despensa', 'Despensa', 'Aceites, granos y básicos para tu cocina.', '/media/categories/despensa.webp', 3, TRUE, '2026-12-01T09:10:00+00:00', '2026-12-01T09:10:00+00:00'),
+  ('cat-lacteos', 'lacteos', 'Lácteos y huevos', 'Leche, quesos, yogures y huevos frescos.', '/media/categories/lacteos.webp', 4, TRUE, '2026-12-01T09:15:00+00:00', '2026-12-01T09:15:00+00:00'),
+  ('cat-bebidas', 'bebidas', 'Bebidas', 'Agua, zumos, cafés e infusiones.', '/media/categories/bebidas.webp', 5, TRUE, '2026-12-01T09:20:00+00:00', '2026-12-01T09:20:00+00:00'),
+  ('cat-limpieza', 'limpieza-hogar', 'Limpieza y hogar', 'Productos para el cuidado de tu casa.', '/media/categories/limpieza-hogar.webp', 6, TRUE, '2026-12-01T09:25:00+00:00', '2026-12-01T09:25:00+00:00')
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO products (id, slug, name, description, base_price_cents, original_price_cents, published, category_id, created_at, updated_at) VALUES

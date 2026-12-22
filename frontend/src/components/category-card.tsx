@@ -10,6 +10,17 @@ export interface CategoryCardProps {
 export function CategoryCard({ category }: CategoryCardProps) {
 	return (
 		<article className="flex flex-col gap-4 rounded-2xl border border-border/70 bg-card p-6">
+			{category.imageUrl ? (
+				<div className="relative aspect-4/3 overflow-hidden rounded-xl bg-muted">
+					<img
+						src={category.imageUrl}
+						alt={category.name}
+						loading="lazy"
+						decoding="async"
+						className="h-full w-full object-cover"
+					/>
+				</div>
+			) : null}
 			<div>
 				<h2 className="font-display text-2xl font-bold text-foreground">
 					{category.name}
