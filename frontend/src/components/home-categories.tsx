@@ -35,11 +35,15 @@ export function HomeCategories() {
 					asChild
 					variant="link"
 					size="xl"
-					className="self-start px-0 font-semibold md:self-auto"
+					className="group self-start px-0 font-semibold md:self-auto"
 				>
 					<Link to="/productos">
 						Ver todo el catálogo
-						<ArrowRightIcon data-icon="inline-end" aria-hidden="true" />
+						<ArrowRightIcon
+							data-icon="inline-end"
+							aria-hidden="true"
+							className="transition-transform duration-300 ease-out motion-safe:group-hover:translate-x-0.5"
+						/>
 					</Link>
 				</Button>
 			</div>
@@ -56,10 +60,10 @@ export function HomeCategories() {
 					/>
 				))}
 
-				<div className="relative flex flex-col justify-between gap-6 overflow-hidden rounded-2xl bg-discount p-6 text-foreground sm:col-span-2 lg:col-span-6 lg:p-8">
+				<div className="group relative flex flex-col justify-between gap-6 overflow-hidden rounded-2xl bg-discount p-6 text-foreground transition-shadow duration-300 hover:shadow-[0_24px_50px_-32px_rgba(55,61,32,0.5)] sm:col-span-2 lg:col-span-6 lg:p-8">
 					<BadgePercentIcon
 						aria-hidden="true"
-						className="pointer-events-none absolute -right-6 -bottom-8 size-48 -rotate-12 text-primary/10"
+						className="pointer-events-none absolute -right-6 -bottom-8 size-48 -rotate-12 text-primary/10 transition-transform duration-700 ease-out motion-safe:group-hover:-rotate-6 motion-safe:group-hover:scale-110"
 					/>
 					<div className="relative max-w-md">
 						<h3 className="font-display text-2xl font-bold tracking-[-0.02em] sm:text-3xl">
@@ -74,11 +78,15 @@ export function HomeCategories() {
 						asChild
 						variant="default"
 						size="xl"
-						className="relative w-fit px-5 font-semibold"
+						className="group relative w-fit px-5 font-semibold"
 					>
 						<Link to="/productos" search={{ ofertas: true }}>
 							Ver ofertas
-							<ArrowRightIcon data-icon="inline-end" aria-hidden="true" />
+							<ArrowRightIcon
+								data-icon="inline-end"
+								aria-hidden="true"
+								className="transition-transform duration-300 ease-out motion-safe:group-hover:translate-x-0.5"
+							/>
 						</Link>
 					</Button>
 				</div>

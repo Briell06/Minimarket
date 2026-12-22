@@ -114,6 +114,82 @@ code {
   font-size: 0.9em;
 }
 
+@keyframes landing-rise {
+  from {
+    opacity: 0;
+    translate: 0 1.25rem;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes landing-reveal {
+  from {
+    opacity: 0;
+    scale: 0.96;
+    translate: 0 0.75rem;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes landing-pop {
+  0% {
+    opacity: 0;
+    scale: 0.75;
+    translate: 0 0.75rem;
+  }
+  60% {
+    opacity: 1;
+    scale: 1.04;
+    translate: 0 -0.15rem;
+  }
+  100% {
+    opacity: 1;
+    scale: 1;
+    translate: 0 0;
+  }
+}
+
+.landing-rise {
+  animation: landing-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.landing-reveal {
+  animation: landing-reveal 0.85s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.landing-pop {
+  animation: landing-pop 0.65s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-rise,
+  .landing-reveal,
+  .landing-pop {
+    animation: none;
+  }
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Keep the sticky navbar above animated card/image groups during view transitions. */
+::view-transition-group(site-header) {
+  z-index: 100;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

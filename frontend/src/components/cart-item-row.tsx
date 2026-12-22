@@ -21,6 +21,7 @@ export function CartItemRow({ item }: CartItemRowProps) {
 				<Link
 					to="/producto/$id"
 					params={{ id: item.productId }}
+					style={productImageTransitionStyle(item.productId)}
 					className="group relative block aspect-4/5 w-24 shrink-0 overflow-hidden rounded-xl bg-muted focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:w-28"
 				>
 					{item.imageUrl ? (
@@ -29,13 +30,11 @@ export function CartItemRow({ item }: CartItemRowProps) {
 							alt={item.name}
 							loading="lazy"
 							decoding="async"
-							style={productImageTransitionStyle(item.productId)}
 							className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
 						/>
 					) : (
 						<span
 							aria-hidden="true"
-							style={productImageTransitionStyle(item.productId)}
 							className="flex h-full w-full items-center justify-center bg-linear-to-br from-secondary/30 to-muted font-display text-3xl font-bold text-primary/40"
 						>
 							{item.name.slice(0, 1)}

@@ -68,7 +68,7 @@ export function HeroSearch({ className }: HeroSearchProps) {
 									>
 										Busca en el catálogo
 									</FieldLabel>
-									<InputGroup className="h-14 rounded-lg border-transparent bg-background shadow-lg">
+									<InputGroup className="h-14 rounded-lg border-transparent bg-background shadow-lg transition-[box-shadow,translate] duration-200 ease-out focus-within:-translate-y-0.5 focus-within:shadow-xl">
 										<InputGroupAddon align="inline-start" aria-hidden="true">
 											<SearchIcon className="size-5 text-muted-foreground" />
 										</InputGroupAddon>

@@ -52,6 +52,7 @@ export function ProductGallery({
 									aria-label={`Ver imagen ${index + 1} de ${product.name}`}
 									aria-pressed={isSelected}
 									onClick={() => onSelectImage(image.id)}
+									style={productThumbnailTransitionStyle(product.id, image.id)}
 									className={cn(
 										"relative aspect-4/5 w-16 shrink-0 overflow-hidden rounded-xl border-2 bg-muted transition-[border-color,opacity] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:w-full",
 										isSelected
@@ -64,10 +65,6 @@ export function ProductGallery({
 										alt=""
 										loading="lazy"
 										decoding="async"
-										style={productThumbnailTransitionStyle(
-											product.id,
-											image.id,
-										)}
 										className="h-full w-full object-cover"
 									/>
 								</button>
@@ -77,19 +74,20 @@ export function ProductGallery({
 				)}
 
 				<div className="relative order-1 overflow-hidden rounded-3xl border border-primary/20 bg-primary p-2.5 shadow-[0_24px_60px_-36px_rgba(55,61,32,0.6)] sm:order-2 sm:p-3">
-					<div className="relative aspect-4/5 w-full overflow-hidden rounded-2xl bg-muted">
+					<div
+						className="relative aspect-4/5 w-full overflow-hidden rounded-2xl bg-muted"
+						style={productImageTransitionStyle(product.id)}
+					>
 						{selectedImage ? (
 							<img
 								src={selectedImage.thumbUrl ?? selectedImage.url}
 								alt={selectedImage.altText || product.name}
 								decoding="async"
-								style={productImageTransitionStyle(product.id)}
 								className="h-full w-full object-cover"
 							/>
 						) : (
 							<div
 								aria-hidden="true"
-								style={productImageTransitionStyle(product.id)}
 								className="flex h-full w-full items-center justify-center bg-linear-to-br from-primary via-secondary to-muted"
 							>
 								<span className="font-display text-[9rem] leading-none font-bold text-primary-foreground/35">
