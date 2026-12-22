@@ -14,6 +14,8 @@ export PATH="$HOME/.cargo/bin:$PATH"
 PORT="${PORT:-8080}"
 UPLOADS_DIR="${UPLOADS_DIR:-$PROJECT_DIR/.local-dev/uploads}"
 mkdir -p "$UPLOADS_DIR"
+# Fotos demo deterministas (las mismas que sirve la imagen Docker en Render).
+cp -rn "$PROJECT_DIR/backend/seed-images/." "$UPLOADS_DIR/"
 
 : "${ADMIN_PASSWORD_HASH:?Exporta ADMIN_PASSWORD_HASH antes de ejecutar (pbkdf2\$iterations\$salt\$hash)}"
 : "${AUTH_SIGNING_KEY:?Exporta AUTH_SIGNING_KEY antes de ejecutar}"

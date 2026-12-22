@@ -10,6 +10,7 @@ Configuración lista para desplegar en Render:
 - `render.yaml` (raíz): Blueprint con ambos web services y la base `boommarket-db`.
 - `backend/Dockerfile`: build multi-stage `rust:1.100-bookworm` → `debian:bookworm-slim`, usuario sin privilegios y healthcheck.
 - `backend/.dockerignore`: excluye `target/`, `uploads/`, `.env*` y basura del contexto de build.
+- `backend/seed-images`: fotos demo deterministas (`seed-0001.webp` + `_thumb.webp`) que se copian a `/app/uploads` dentro de la imagen Docker y la migración `0010` enlaza por slug.
 - `backend/.env.example`: referencia de variables de entorno del backend.
 - `frontend/.env.example`: referencia de variables del frontend (`VITE_*` se embeben en build).
 
@@ -77,9 +78,8 @@ Notas de Clerk:
 
 Por defecto el Blueprint usa planes `free` para poder desplegar sin tarjeta:
 
-- Cada web service free se duerme tras 15 min sin tráfico y despierta en ~1 min.
-- El filesystem del backend free es efímero: **las imágenes subidas se pierden al
-  reiniciar o redeployar**.
+- El web service free se duerme tras 15 min sin tráfico y despierta en ~1 min.
+- El filesystem del backend free es efímero: **las imágenes demo van empaquetadas en la imagen Docker (`backend/seed-images`) y sobreviven a reinicios/redeploys**; las fotos subidas desde el panel durante la demo se pierden al reiniciar o redeployar.
 - Render Postgres free vence a los 30 días (luego hay 14 días de gracia para pasar a pago)
   y solo se permite una base free activa por workspace.
 - No se puede adjuntar disco persistente a un web service free.

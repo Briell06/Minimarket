@@ -24,9 +24,11 @@ WORKDIR /app
 
 COPY --from=builder /app/target/release/jenny-api /usr/local/bin/jenny-api
 
-# UPLOADS_DIR points here by default. Mount a Render persistent disk at
-# /app/uploads to keep product images across deploys and restarts.
-RUN mkdir -p /app/uploads && chown -R appuser:appuser /app
+# UPLOADS_DIR points here. Demo photos are baked into the image so they survive
+# Free-plan restarts/redeploys; runtime uploads remain local to the container.
+RUN mkdir -p /app/uploads
+COPY --chown=appuser:appuser seed-images/ /app/uploads/
+RUN chown -R appuser:appuser /app
 
 ENV PORT=10000 \
     UPLOADS_DIR=/app/uploads

@@ -3,8 +3,9 @@
 -- Uso: psql "$DATABASE_URL" -f deploy/seed-dummy-data.sql
 --
 -- Es idempotente: se puede ejecutar varias veces sin duplicar filas.
--- Las fotos del catalogo se anaden despues con: python3 deploy/seed-images.py
--- No inserta imagenes, variantes, productos premium ni usuarios.
+-- Las fotos demo se empaquetan en la imagen del backend (backend/seed-images) y se
+-- copian a UPLOADS_DIR; deploy/seed-images.py queda como opcional para reemplazarlas.
+-- No inserta variantes, productos premium ni usuarios.
 
 BEGIN;
 
@@ -73,6 +74,64 @@ INSERT INTO products (id, slug, name, description, base_price_cents, original_pr
   ('prod-0048', 'queso-azul-200-g', 'Queso Azul 200 g', 'Queso azul cremoso de sabor intenso.', 529, NULL, TRUE, 'cat-lacteos', '2026-12-01T10:00:00+00:00', '2026-12-01T10:00:00+00:00'),
   ('prod-0049', 'espinacas-400-g', 'Espinacas 400 g', 'Espinacas frescas lavadas y listas para cocinar.', 189, NULL, TRUE, 'cat-frutas-verduras', '2026-12-01T10:00:00+00:00', '2026-12-01T10:00:00+00:00'),
   ('prod-0050', 'te-negro-20-bolsitas', 'Té Negro 20 Bolsitas', 'Té negro de hojas seleccionadas en bolsitas infusionables.', 249, 279, TRUE, 'cat-bebidas', '2026-12-01T10:00:00+00:00', '2026-12-01T10:00:00+00:00')
+ON CONFLICT (id) DO NOTHING;
+
+-- Fotos demo empaquetadas en backend/seed-images (claves deterministas).
+INSERT INTO product_images (id, product_id, blob_key, content_type, size_bytes, sort_order, alt_text)
+SELECT v.id, v.product_id, v.blob_key, v.content_type, v.size_bytes, v.sort_order, v.alt_text
+FROM (VALUES
+  ('seed-img-0001', 'prod-0001', 'seed-0001.webp', 'image/webp', 69590, 0, 'Manzanas rojas'),
+  ('seed-img-0002', 'prod-0002', 'seed-0002.webp', 'image/webp', 18138, 0, 'Platanos'),
+  ('seed-img-0003', 'prod-0003', 'seed-0003.webp', 'image/webp', 75614, 0, 'Tomates en rama'),
+  ('seed-img-0004', 'prod-0004', 'seed-0004.webp', 'image/webp', 63244, 0, 'Lechuga romana'),
+  ('seed-img-0005', 'prod-0005', 'seed-0005.webp', 'image/webp', 62018, 0, 'Zanahorias'),
+  ('seed-img-0006', 'prod-0006', 'seed-0006.webp', 'image/webp', 31802, 0, 'Aguacates Hass'),
+  ('seed-img-0007', 'prod-0007', 'seed-0007.webp', 'image/webp', 124192, 0, 'Fresas'),
+  ('seed-img-0008', 'prod-0008', 'seed-0008.webp', 'image/webp', 44814, 0, 'Limones'),
+  ('seed-img-0009', 'prod-0009', 'seed-0009.webp', 'image/webp', 222532, 0, 'Pan de masa madre'),
+  ('seed-img-0010', 'prod-0010', 'seed-0010.webp', 'image/webp', 117834, 0, 'Hogaza de centeno'),
+  ('seed-img-0011', 'prod-0011', 'seed-0011.webp', 'image/webp', 130664, 0, 'Baguette artesanal'),
+  ('seed-img-0012', 'prod-0012', 'seed-0012.webp', 'image/webp', 63374, 0, 'Croissants de mantequilla'),
+  ('seed-img-0013', 'prod-0013', 'seed-0013.webp', 'image/webp', 116198, 0, 'Pan integral de semillas'),
+  ('seed-img-0014', 'prod-0014', 'seed-0014.webp', 'image/webp', 103150, 0, 'Brioche trenzado'),
+  ('seed-img-0015', 'prod-0015', 'seed-0015.webp', 'image/webp', 32642, 0, 'Aceite de oliva virgen extra'),
+  ('seed-img-0016', 'prod-0016', 'seed-0016.webp', 'image/webp', 86870, 0, 'Arroz basmati'),
+  ('seed-img-0017', 'prod-0017', 'seed-0017.webp', 'image/webp', 102880, 0, 'Pasta integral'),
+  ('seed-img-0018', 'prod-0018', 'seed-0018.webp', 'image/webp', 125600, 0, 'Lentejas pardinas'),
+  ('seed-img-0019', 'prod-0019', 'seed-0019.webp', 'image/webp', 99628, 0, 'Garbanzos cocidos'),
+  ('seed-img-0020', 'prod-0020', 'seed-0020.webp', 'image/webp', 26220, 0, 'Tomate triturado'),
+  ('seed-img-0021', 'prod-0021', 'seed-0021.webp', 'image/webp', 95854, 0, 'Cafe molido natural'),
+  ('seed-img-0022', 'prod-0022', 'seed-0022.webp', 'image/webp', 61638, 0, 'Miel de flores'),
+  ('seed-img-0023', 'prod-0023', 'seed-0023.webp', 'image/webp', 30694, 0, 'Leche entera'),
+  ('seed-img-0024', 'prod-0024', 'seed-0024.webp', 'image/webp', 43308, 0, 'Yogur natural'),
+  ('seed-img-0025', 'prod-0025', 'seed-0025.webp', 'image/webp', 20600, 0, 'Queso manchego curado'),
+  ('seed-img-0026', 'prod-0026', 'seed-0026.webp', 'image/webp', 43546, 0, 'Huevos camperos'),
+  ('seed-img-0027', 'prod-0027', 'seed-0027.webp', 'image/webp', 26422, 0, 'Mantequilla sin sal'),
+  ('seed-img-0028', 'prod-0028', 'seed-0028.webp', 'image/webp', 48062, 0, 'Queso fresco'),
+  ('seed-img-0029', 'prod-0029', 'seed-0029.webp', 'image/webp', 30612, 0, 'Agua mineral'),
+  ('seed-img-0030', 'prod-0030', 'seed-0030.webp', 'image/webp', 27972, 0, 'Zumo de naranja'),
+  ('seed-img-0031', 'prod-0031', 'seed-0031.webp', 'image/webp', 42762, 0, 'Te verde en bolsitas'),
+  ('seed-img-0032', 'prod-0032', 'seed-0032.webp', 'image/webp', 44770, 0, 'Infusion de manzanilla'),
+  ('seed-img-0033', 'prod-0033', 'seed-0033.webp', 'image/webp', 98870, 0, 'Refresco de cola'),
+  ('seed-img-0034', 'prod-0034', 'seed-0034.webp', 'image/webp', 27276, 0, 'Cerveza artesanal'),
+  ('seed-img-0035', 'prod-0035', 'seed-0035.webp', 'image/webp', 36000, 0, 'Detergente para ropa'),
+  ('seed-img-0036', 'prod-0036', 'seed-0036.webp', 'image/webp', 53280, 0, 'Lavavajillas liquido'),
+  ('seed-img-0037', 'prod-0037', 'seed-0037.webp', 'image/webp', 18906, 0, 'Papel higienico'),
+  ('seed-img-0038', 'prod-0038', 'seed-0038.webp', 'image/webp', 132844, 0, 'Bolsas de basura'),
+  ('seed-img-0039', 'prod-0039', 'seed-0039.webp', 'image/webp', 13480, 0, 'Limpiador multiusos'),
+  ('seed-img-0040', 'prod-0040', 'seed-0040.webp', 'image/webp', 11960, 0, 'Esponjas de cocina'),
+  ('seed-img-0041', 'prod-0041', 'seed-0041.webp', 'image/webp', 26252, 0, 'Naranjas'),
+  ('seed-img-0042', 'prod-0042', 'seed-0042.webp', 'image/webp', 62008, 0, 'Uvas'),
+  ('seed-img-0043', 'prod-0043', 'seed-0043.webp', 'image/webp', 30428, 0, 'Patatas'),
+  ('seed-img-0044', 'prod-0044', 'seed-0044.webp', 'image/webp', 92438, 0, 'Cebollas'),
+  ('seed-img-0045', 'prod-0045', 'seed-0045.webp', 'image/webp', 17228, 0, 'Pimientos'),
+  ('seed-img-0046', 'prod-0046', 'seed-0046.webp', 'image/webp', 98978, 0, 'Pepinos'),
+  ('seed-img-0047', 'prod-0047', 'seed-0047.webp', 'image/webp', 62286, 0, 'Brocoli'),
+  ('seed-img-0048', 'prod-0048', 'seed-0048.webp', 'image/webp', 62860, 0, 'Queso azul'),
+  ('seed-img-0049', 'prod-0049', 'seed-0049.webp', 'image/webp', 148764, 0, 'Espinacas'),
+  ('seed-img-0050', 'prod-0050', 'seed-0050.webp', 'image/webp', 37460, 0, 'Te negro en bolsitas')
+) AS v(id, product_id, blob_key, content_type, size_bytes, sort_order, alt_text)
+WHERE NOT EXISTS (SELECT 1 FROM product_images pi WHERE pi.product_id = v.product_id)
 ON CONFLICT (id) DO NOTHING;
 
 -- Limpia solo los pedidos dummy antiguos (del seed anterior) y crea dos nuevos
