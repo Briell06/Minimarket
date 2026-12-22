@@ -28,7 +28,7 @@ Warm, earthy, natural palette. The hex values below are the assigned roles deriv
 | Warning / promo     | `#D39F61` | Tan/gold — warnings, highlights                               |
 | Discount badge      | `#F4E2A5` | Pale yellow — discount/original-price badges, sale highlights |
 | Info / highlight    | `#B3543C` | Terracotta — info badges, featured highlights                 |
-| Brand alt (premium) | `#5B0F1A` | Burgundy — optional premium/hero accents                      |
+| Brand alt           | `#5B0F1A` | Burgundy — optional hero accents                              |
 
 ## Problem
 
@@ -36,7 +36,7 @@ We have to build a professional E-Commerce app, with user authentication, catego
 
 ## Solution
 
-We will develop a web application using modern web technologies that provides a seamless shopping experience. The app will include user authentication with roles (admin and customer), product categorization with variants, a shopping cart persisted in localStorage, and a responsive design to ensure usability across different devices. Admins can access a studio app to manage products, categories, inventory, etc.
+We will develop a web application using modern web technologies that provides a seamless shopping experience. The app includes Clerk-managed customer authentication, one category per product, a shopping cart persisted in localStorage, and a responsive design to ensure usability across different devices. Admins access a studio app (separate backend auth) to manage products, categories, images, and orders.
 
 ## Features
 
@@ -47,7 +47,7 @@ We will develop a web application using modern web technologies that provides a 
 - Tanstack Query for efficient data fetching and state management.
 - Rust for backend development to ensure performance and security, mainly using Axum.
 - SQLx in the Rust backend for direct PostgreSQL queries and migrations (the frontend has no ORM and talks only to the backend API).
-- PostgreSQL as the single database to store user information, product details, and order history.
+- PostgreSQL as the single database to store product details, categories, images, and order history. Customer identities are managed by Clerk, not stored in this database.
 - Zod for input validation to ensure data integrity and prevent invalid data submissions.
 - Zustand for state management to handle application state effectively, like in the shopping cart section.
 - View Transitions for smooth navigation and transitions between different pages and components.
@@ -58,7 +58,7 @@ We will develop a web application using modern web technologies that provides a 
 - **Inventory & Stock**: Not tracked in the customer app; handled manually in a separate admin "studio app" where admins edit, add, remove, and view all products, categories, etc.
 - **Order Management**: Not needed in the customer app.
 - **Cart Persistence**: Cart is persisted in localStorage.
-- **Authorization/Roles**: Two roles — `admin` and `customer`. Admins have access to the studio app.
+- **Authorization/Roles**: Customer accounts are managed by Clerk. The admin studio uses backend admin authentication; no `users` table or role column is stored in PostgreSQL.
 - **Security**: Handled in the backend with rate limiting, throttling, and security best practices.
 - **Deployment & DevOps**: Deployed to IONOS via Docker. First, a deploy to Render for customer preview.
 - **Error Handling**: Covers product-not-found, internet errors, and other needed cases.
@@ -66,7 +66,7 @@ We will develop a web application using modern web technologies that provides a 
 
 ## Product Data
 
-Products may vary (groceries, food, clothing, etc.). Depending on type or category, products will have variants, images, price, original_price (for discounts), category, descriptions, filtering, and searching.
+Products are groceries, food, household goods, etc. Each product belongs to zero or one category and has a name, slug, description, price, optional original_price (for discounts), images, and published state. Products have no variants, stock fields, or premium series. Customers can filter and search by text, category, and offers.
 
 ## Non-Functional Requirements
 

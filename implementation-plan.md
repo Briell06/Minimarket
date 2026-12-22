@@ -1,5 +1,7 @@
 # Implementation Plan — Mini-Market E-Commerce
 
+> **Legacy plan (historical).** The domain refactor of 22 Dec 2026 removed product variants, premium, catalog sessions, and the local `users` table, and introduced categories. Use `AGENTS.md`, `Context.md`, `ROADMAP.md`, and the tasklists as the current source of truth; references below to variants, users, CRUD by role, etc. are superseded.
+
 Breakdown of the project into small, actionable tasks grouped by phase. Tasks are ordered by dependency where possible.
 
 ## Phase 0 — Project Setup & Foundation

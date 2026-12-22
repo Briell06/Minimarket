@@ -29,7 +29,6 @@
   --warning: #d39f61;
   --discount: #f4e2a5;
   --info: #b3543c;
-  --premium: #5b0f1a;
   --radius: 0.5rem;
   --sidebar: #373d20;
   --sidebar-foreground: #f4e9d7;
@@ -67,7 +66,6 @@
   --color-warning: var(--warning);
   --color-discount: var(--discount);
   --color-info: var(--info);
-  --color-premium: var(--premium);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);

@@ -2,19 +2,15 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
 export const CART_STORAGE_KEY = "boommarket-cart";
-export const CART_STORAGE_VERSION = 1;
+export const CART_STORAGE_VERSION = 2;
 export const MAX_CART_ITEM_QUANTITY = 20;
 
 export interface CartItem {
 	productId: string;
-	variantId: string;
 	slug: string;
 	name: string;
-	size: string;
-	color: string;
 	unitPriceCents: number;
 	imageUrl: string | null;
-	stockQuantity: number | null;
 	quantity: number;
 }
 
@@ -25,28 +21,18 @@ interface CartState {
 	hydrated: boolean;
 	markHydrated: () => void;
 	addItem: (item: AddCartItemInput, quantity?: number) => void;
-	removeItem: (variantId: string) => void;
-	setItemQuantity: (variantId: string, quantity: number) => void;
-	incrementItem: (variantId: string) => void;
-	decrementItem: (variantId: string) => void;
+	removeItem: (productId: string) => void;
+	setItemQuantity: (productId: string, quantity: number) => void;
+	incrementItem: (productId: string) => void;
+	decrementItem: (productId: string) => void;
 	clearCart: () => void;
 }
 
-function maxQuantityFor(stockQuantity: number | null) {
-	if (stockQuantity === null) {
-		return MAX_CART_ITEM_QUANTITY;
-	}
-	return Math.min(
-		MAX_CART_ITEM_QUANTITY,
-		Math.max(0, Math.trunc(stockQuantity)),
-	);
-}
-
-function clampQuantity(quantity: number, max: number) {
+function clampQuantity(quantity: number) {
 	if (!Number.isFinite(quantity)) {
 		return 1;
 	}
-	return Math.min(Math.max(Math.trunc(quantity), 1), max);
+	return Math.min(Math.max(Math.trunc(quantity), 1), MAX_CART_ITEM_QUANTITY);
 }
 
 export const useCartStore = create<CartState>()(
@@ -57,23 +43,17 @@ export const useCartStore = create<CartState>()(
 			markHydrated: () => set({ hydrated: true }),
 			addItem: (item, quantity = 1) =>
 				set((state) => {
-					const max = maxQuantityFor(item.stockQuantity);
-					if (max <= 0) {
-						return state;
-					}
-
 					const existing = state.items.find(
-						(cartItem) => cartItem.variantId === item.variantId,
+						(cartItem) => cartItem.productId === item.productId,
 					);
 					const nextQuantity = clampQuantity(
 						(existing?.quantity ?? 0) + quantity,
-						max,
 					);
 
 					if (existing) {
 						return {
 							items: state.items.map((cartItem) =>
-								cartItem.variantId === item.variantId
+								cartItem.productId === item.productId
 									? { ...cartItem, ...item, quantity: nextQuantity }
 									: cartItem,
 							),
@@ -83,18 +63,18 @@ export const useCartStore = create<CartState>()(
 					return {
 						items: [
 							...state.items,
-							{ ...item, quantity: clampQuantity(quantity, max) },
+							{ ...item, quantity: clampQuantity(quantity) },
 						],
 					};
 				}),
-			removeItem: (variantId) =>
+			removeItem: (productId) =>
 				set((state) => ({
-					items: state.items.filter((item) => item.variantId !== variantId),
+					items: state.items.filter((item) => item.productId !== productId),
 				})),
-			setItemQuantity: (variantId, quantity) =>
+			setItemQuantity: (productId, quantity) =>
 				set((state) => {
 					const existing = state.items.find(
-						(item) => item.variantId === variantId,
+						(item) => item.productId === productId,
 					);
 					if (!existing) {
 						return state;
@@ -102,45 +82,43 @@ export const useCartStore = create<CartState>()(
 
 					if (quantity <= 0) {
 						return {
-							items: state.items.filter((item) => item.variantId !== variantId),
+							items: state.items.filter((item) => item.productId !== productId),
 						};
 					}
 
-					const max = maxQuantityFor(existing.stockQuantity);
-					const nextQuantity = clampQuantity(quantity, max);
+					const nextQuantity = clampQuantity(quantity);
 					return {
 						items: state.items.map((item) =>
-							item.variantId === variantId
+							item.productId === productId
 								? { ...item, quantity: nextQuantity }
 								: item,
 						),
 					};
 				}),
-			incrementItem: (variantId) =>
+			incrementItem: (productId) =>
 				set((state) => {
 					const existing = state.items.find(
-						(item) => item.variantId === variantId,
+						(item) => item.productId === productId,
 					);
 					if (!existing) {
 						return state;
 					}
 
-					const max = maxQuantityFor(existing.stockQuantity);
 					return {
 						items: state.items.map((item) =>
-							item.variantId === variantId
+							item.productId === productId
 								? {
 										...item,
-										quantity: clampQuantity(item.quantity + 1, max),
+										quantity: clampQuantity(item.quantity + 1),
 									}
 								: item,
 						),
 					};
 				}),
-			decrementItem: (variantId) =>
+			decrementItem: (productId) =>
 				set((state) => {
 					const existing = state.items.find(
-						(item) => item.variantId === variantId,
+						(item) => item.productId === productId,
 					);
 					if (!existing) {
 						return state;
@@ -148,13 +126,13 @@ export const useCartStore = create<CartState>()(
 
 					if (existing.quantity <= 1) {
 						return {
-							items: state.items.filter((item) => item.variantId !== variantId),
+							items: state.items.filter((item) => item.productId !== productId),
 						};
 					}
 
 					return {
 						items: state.items.map((item) =>
-							item.variantId === variantId
+							item.productId === productId
 								? { ...item, quantity: item.quantity - 1 }
 								: item,
 						),
@@ -167,6 +145,12 @@ export const useCartStore = create<CartState>()(
 			version: CART_STORAGE_VERSION,
 			storage: createJSONStorage(() => localStorage),
 			partialize: (state) => ({ items: state.items }),
+			migrate: (persistedState, version) => {
+				if (version < CART_STORAGE_VERSION) {
+					return { items: [] };
+				}
+				return persistedState as { items: CartItem[] };
+			},
 			skipHydration: true,
 			onRehydrateStorage: () => (state) => {
 				state?.markHydrated();
@@ -188,9 +172,9 @@ export const selectCartTotalCents = (state: CartState) =>
 		0,
 	);
 
-export const selectCartItemByVariantId =
-	(variantId: string) => (state: CartState) =>
-		state.items.find((item) => item.variantId === variantId);
+export const selectCartItemByProductId =
+	(productId: string) => (state: CartState) =>
+		state.items.find((item) => item.productId === productId);
 
 export function useCartItemCount() {
 	return useCartStore(selectCartItemCount);

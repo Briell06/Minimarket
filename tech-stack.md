@@ -21,8 +21,8 @@
 | Runtime | [Rust](https://www.rust-lang.org/) | Backend language for performance and security |
 | Framework | [Axum](https://docs.rs/axum/latest/axum/) | Web framework for building APIs and server routes |
 | Database access | [SQLx](https://github.com/launchbadge/sqlx) | Async PostgreSQL queries and versioned migrations (backend only) |
-| Database | [PostgreSQL](https://www.postgresql.org/) | Relational database for users, products, categories, orders |
-| Auth | [Clerk](https://clerk.com/) | User authentication, login/signup, session management |
+| Database | [PostgreSQL](https://www.postgresql.org/) | Relational database for products, categories, images, and orders |
+| Auth | [Clerk](https://clerk.com/) | Customer authentication and identity management on the frontend; admin API uses separate HMAC auth |
 
 ## Infrastructure & DevOps
 

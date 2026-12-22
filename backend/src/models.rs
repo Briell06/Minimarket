@@ -214,36 +214,10 @@ pub struct ProductRow {
     #[sqlx(default)]
     pub original_price_cents: Option<i64>,
     pub published: bool,
-    pub is_premium: bool,
-    pub premium_rank: Option<i64>,
     pub created_at: String,
     pub updated_at: String,
     #[sqlx(default)]
-    pub session_id: Option<String>,
-}
-
-#[allow(dead_code)]
-#[derive(Serialize, FromRow)]
-pub struct UserRow {
-    pub id: String,
-    pub clerk_id: Option<String>,
-    pub email: String,
-    pub name: String,
-    pub role: String,
-    pub created_at: String,
-    pub updated_at: String,
-}
-
-#[derive(Serialize, FromRow)]
-pub struct VariantRow {
-    pub id: String,
-    pub product_id: String,
-    pub size: String,
-    pub color: String,
-    pub sku: Option<String>,
-    pub price_override_cents: Option<i64>,
-    pub stock_quantity: i64,
-    pub is_active: bool,
+    pub category_id: Option<String>,
 }
 
 #[derive(Serialize, FromRow)]
@@ -255,24 +229,10 @@ pub struct ImageRow {
     pub size_bytes: i64,
     pub sort_order: i64,
     pub alt_text: String,
-    pub variant_id: Option<String>,
 }
 
 #[derive(Serialize, FromRow)]
-pub struct PremiumRow {
-    pub product_id: String,
-    pub tagline: String,
-    pub composition: String,
-    pub fabric_weight_gsm: Option<i64>,
-    pub origin: String,
-    pub care: String,
-    pub tests: String,
-    pub story: String,
-    pub limited_units: Option<i64>,
-}
-
-#[derive(Serialize, FromRow)]
-pub struct SessionRow {
+pub struct CategoryRow {
     pub id: String,
     pub slug: String,
     pub name: String,
@@ -280,8 +240,6 @@ pub struct SessionRow {
     #[serde(rename = "sortOrder")]
     pub sort_order: i64,
     pub visible: bool,
-    #[serde(rename = "backgroundImage")]
-    pub background_image: Option<String>,
     #[serde(rename = "productCount")]
     pub product_count: i64,
     #[serde(rename = "createdAt")]
@@ -290,33 +248,9 @@ pub struct SessionRow {
     pub updated_at: String,
 }
 
-impl SessionRow {
-    pub fn con_url_de_fondo(self, base: &str) -> Self {
-        SessionRow {
-            background_image: self.background_image.map(|key| url_imagen(base, &key)),
-            ..self
-        }
-    }
-}
-
 // ---------------------------------------------------------------------------
 // View types
 // ---------------------------------------------------------------------------
-
-#[derive(Serialize)]
-pub struct VariantView {
-    pub id: String,
-    pub size: String,
-    pub color: String,
-    pub sku: Option<String>,
-    #[serde(rename = "priceOverride")]
-    pub price_override: Option<f64>,
-    pub price: f64,
-    #[serde(rename = "stockQuantity")]
-    pub stock_quantity: i64,
-    #[serde(rename = "isActive")]
-    pub is_active: bool,
-}
 
 #[derive(Serialize)]
 pub struct ImageView {
@@ -332,50 +266,6 @@ pub struct ImageView {
     pub sort_order: i64,
     #[serde(rename = "altText")]
     pub alt_text: String,
-    #[serde(rename = "variantId")]
-    pub variant_id: Option<String>,
-}
-
-#[derive(Serialize, Deserialize, Clone, Default)]
-pub struct CompositionItem {
-    pub fiber: String,
-    pub percent: i64,
-}
-
-#[derive(Serialize, Deserialize, Clone, Default)]
-pub struct TestItem {
-    pub name: String,
-    pub method: String,
-    pub result: String,
-}
-
-impl PremiumRow {
-    pub fn into_view(self) -> PremiumView {
-        PremiumView {
-            composition: serde_json::from_str(&self.composition).unwrap_or_default(),
-            care: serde_json::from_str(&self.care).unwrap_or_default(),
-            tests: serde_json::from_str(&self.tests).unwrap_or_default(),
-            tagline: self.tagline,
-            fabric_weight_gsm: self.fabric_weight_gsm,
-            origin: self.origin,
-            story: self.story,
-            limited_units: self.limited_units,
-        }
-    }
-}
-
-#[derive(Serialize)]
-pub struct PremiumView {
-    pub tagline: String,
-    pub composition: Vec<CompositionItem>,
-    #[serde(rename = "fabricWeightGsm")]
-    pub fabric_weight_gsm: Option<i64>,
-    pub origin: String,
-    pub care: Vec<String>,
-    pub tests: Vec<TestItem>,
-    pub story: String,
-    #[serde(rename = "limitedUnits")]
-    pub limited_units: Option<i64>,
 }
 
 #[derive(Serialize)]
@@ -389,18 +279,12 @@ pub struct ProductView {
     #[serde(rename = "originalPrice", skip_serializing_if = "Option::is_none")]
     pub original_price: Option<f64>,
     pub published: bool,
-    #[serde(rename = "isPremium")]
-    pub is_premium: bool,
-    #[serde(rename = "premiumRank")]
-    pub premium_rank: Option<i64>,
-    #[serde(rename = "sessionId")]
-    pub session_id: Option<String>,
-    pub premium: Option<PremiumView>,
+    #[serde(rename = "categoryId")]
+    pub category_id: Option<String>,
     #[serde(rename = "createdAt")]
     pub created_at: String,
     #[serde(rename = "updatedAt")]
     pub updated_at: String,
-    pub variants: Vec<VariantView>,
     pub images: Vec<ImageView>,
 }
 
@@ -428,12 +312,9 @@ pub struct LoginRequest {
 #[derive(Deserialize)]
 pub struct ProductQuery {
     pub search: Option<String>,
-    pub size: Option<String>,
-    pub color: Option<String>,
-    pub session: Option<String>,
+    pub category: Option<String>,
     pub page: Option<i64>,
     pub page_size: Option<i64>,
-    pub tier: Option<String>,
     pub offers: Option<bool>,
 }
 
@@ -447,43 +328,12 @@ pub struct ProductInput {
     #[serde(rename = "originalPrice", default)]
     pub original_price: Option<f64>,
     pub published: bool,
-    #[serde(rename = "isPremium", default)]
-    pub is_premium: bool,
-    #[serde(rename = "premiumRank", default)]
-    pub premium_rank: Option<i64>,
-    #[serde(default)]
-    pub premium: Option<PremiumInput>,
-}
-
-#[derive(Deserialize, Default)]
-pub struct PremiumInput {
-    pub tagline: Option<String>,
-    pub composition: Option<Vec<CompositionItem>>,
-    #[serde(rename = "fabricWeightGsm")]
-    pub fabric_weight_gsm: Option<i64>,
-    pub origin: Option<String>,
-    pub care: Option<Vec<String>>,
-    pub tests: Option<Vec<TestItem>>,
-    pub story: Option<String>,
-    #[serde(rename = "limitedUnits")]
-    pub limited_units: Option<i64>,
-}
-
-#[derive(Deserialize)]
-pub struct VariantInput {
-    pub size: String,
-    pub color: String,
-    pub sku: Option<String>,
-    #[serde(rename = "priceOverride")]
-    pub price_override: Option<f64>,
-    #[serde(rename = "isActive")]
-    pub is_active: bool,
 }
 
 #[derive(Deserialize)]
 pub struct OrderLine {
-    #[serde(rename = "variantId")]
-    pub variant_id: String,
+    #[serde(rename = "productId")]
+    pub product_id: String,
     pub quantity: i64,
 }
 
@@ -500,7 +350,7 @@ pub struct CreateOrder {
 }
 
 #[derive(Deserialize)]
-pub struct SessionInput {
+pub struct CategoryInput {
     pub name: String,
     pub description: Option<String>,
     pub slug: Option<String>,
@@ -515,9 +365,9 @@ pub fn default_visible() -> bool {
 }
 
 #[derive(Deserialize)]
-pub struct ProductSessionInput {
-    #[serde(rename = "sessionId")]
-    pub session_id: Option<String>,
+pub struct ProductCategoryInput {
+    #[serde(rename = "categoryId")]
+    pub category_id: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -680,61 +530,6 @@ pub fn multipart_error(
         );
     }
     bad("No se pudo leer la subida. Comprueba que sea un fichero JPG, PNG o WebP.")
-}
-
-pub fn validar_premium(
-    p: &PremiumInput,
-) -> Result<(), (axum::http::StatusCode, axum::Json<ErrorBody>)> {
-    if let Some(items) = &p.composition {
-        if items.iter().any(|i| i.fiber.trim().is_empty()) {
-            return Err(bad("Cada fibra necesita un nombre."));
-        }
-        if items.iter().any(|i| i.percent < 0 || i.percent > 100) {
-            return Err(bad("Cada fibra debe estar entre 0 y 100 %."));
-        }
-        let total: i64 = items.iter().map(|i| i.percent).sum();
-        if !items.is_empty() && total != 100 {
-            return Err(bad("La composicion debe sumar 100 %."));
-        }
-    }
-    if let Some(gsm) = p.fabric_weight_gsm {
-        if gsm <= 0 {
-            return Err(bad("El gramaje debe ser mayor que 0."));
-        }
-    }
-    if let Some(units) = p.limited_units {
-        if units < 0 {
-            return Err(bad("Las unidades limitadas no pueden ser negativas."));
-        }
-    }
-    Ok(())
-}
-
-pub async fn guardar_premium(
-    db: &mut PgConnection,
-    product_id: &str,
-    p: &PremiumInput,
-) -> Result<(), sqlx::Error> {
-    let composition = serde_json::to_string(&p.composition.clone().unwrap_or_default())
-        .unwrap_or_else(|_| "[]".to_string());
-    let care = serde_json::to_string(&p.care.clone().unwrap_or_default())
-        .unwrap_or_else(|_| "[]".to_string());
-    let tests = serde_json::to_string(&p.tests.clone().unwrap_or_default())
-        .unwrap_or_else(|_| "[]".to_string());
-    sqlx::query("INSERT INTO product_premium (product_id, tagline, composition, fabric_weight_gsm, origin, care, tests, story, limited_units, updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) ON CONFLICT(product_id) DO UPDATE SET tagline=excluded.tagline, composition=excluded.composition, fabric_weight_gsm=excluded.fabric_weight_gsm, origin=excluded.origin, care=excluded.care, tests=excluded.tests, story=excluded.story, limited_units=excluded.limited_units, updated_at=excluded.updated_at")
-        .bind(product_id)
-        .bind(p.tagline.as_deref().unwrap_or("").trim())
-        .bind(composition)
-        .bind(p.fabric_weight_gsm)
-        .bind(p.origin.as_deref().unwrap_or("").trim())
-        .bind(care)
-        .bind(tests)
-        .bind(p.story.as_deref().unwrap_or("").trim())
-        .bind(p.limited_units)
-        .bind(now())
-        .execute(db)
-        .await?;
-    Ok(())
 }
 
 pub fn url_imagen(base: &str, clave: &str) -> String {

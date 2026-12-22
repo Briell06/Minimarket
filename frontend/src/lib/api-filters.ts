@@ -27,29 +27,18 @@ function normalizeInteger(
 	return Math.min(Math.max(Math.trunc(value), min), max);
 }
 
-function normalizeSessions(session: ProductFilters["session"]) {
-	const sessionValues =
-		typeof session === "string" ? session.split(",") : (session ?? []);
-	const sessions = sessionValues.map((value) => value.trim()).filter(Boolean);
-
-	return sessions.length > 0 ? sessions.join(",") : undefined;
-}
-
 export function normalizeProductListFilters(
 	filters: ProductListFilters = {},
 ): NormalizedProductListFilters {
 	return {
 		search: normalizeText(filters.search),
-		size: normalizeText(filters.size),
-		color: normalizeText(filters.color),
-		session: normalizeSessions(filters.session),
+		category: normalizeText(filters.category),
 		pageSize: normalizeInteger(
 			filters.pageSize,
 			DEFAULT_PRODUCT_PAGE_SIZE,
 			1,
 			MAX_PRODUCT_PAGE_SIZE,
 		),
-		tier: filters.tier,
 		offers: filters.offers ? true : undefined,
 	};
 }
@@ -78,7 +67,7 @@ export function productsPath(filters: ProductFilters) {
 		page_size: String(normalized.pageSize),
 	});
 
-	for (const key of ["search", "size", "color", "session", "tier"] as const) {
+	for (const key of ["search", "category"] as const) {
 		const value = normalized[key];
 		if (value !== undefined) {
 			params.set(key, value);

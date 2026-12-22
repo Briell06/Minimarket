@@ -33,28 +33,13 @@ pub struct FotoGuardada {
     pub extension: &'static str,
 }
 
-/// Prepara una foto para guardarla: la reduce a `MAX_LADO` px y la recomprime.
+/// Prepara una foto para guardarla (reduce a `MAX_LADO` px y recomprime) y genera
+/// tambien la miniatura de las tarjetas de producto.
 ///
-/// - Con transparencia (PNG/WebP): WebP sin perdida, para no estropear los bordes.
-/// - El resto: el menor entre JPEG calidad 78 y WebP con perdida calidad 70 (aqui
-///   esta casi todo el ahorro; las MPO de movil se decodifican como JPEG normal).
+/// La foto principal usa el formato que menos pese entre JPEG y WebP con perdida; las
+/// que tienen transparencia se guardan en WebP sin perdida. Si no se puede decodificar,
+/// o el resultado no pesa menos que el original, se guarda tal cual vino.
 ///
-/// Si no se puede decodificar, o el resultado no pesa menos que el original, devuelve
-/// la foto tal cual vino. El trabajo va a un hilo de bloqueo para no parar la API
-/// mientras se decodifica una foto grande.
-pub async fn preparar(bytes: Vec<u8>, content_type: &'static str) -> FotoGuardada {
-    let copia = bytes.clone();
-    match tokio::task::spawn_blocking(move || optimizar(&copia, content_type)).await {
-        Ok(Some(foto)) => foto,
-        _ => FotoGuardada {
-            bytes,
-            content_type,
-            extension: extension_de(content_type),
-        },
-    }
-}
-
-/// Como `preparar`, pero genera tambien la miniatura de las tarjetas de producto.
 /// Devuelve `(principal, Some(miniatura))` solo si la miniatura pesa menos que la
 /// principal; en caso contrario `None` y quien llama usa la principal para todo.
 pub async fn preparar_con_miniatura(

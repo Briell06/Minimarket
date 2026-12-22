@@ -6,12 +6,11 @@ import {
 	Scripts,
 } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
-import { useEffect } from "react";
-import { Footer } from "../components/footer";
-import { Navbar } from "../components/navbar";
-import ClerkProvider from "../integrations/clerk/provider";
-import TanStackQueryDevtools from "../integrations/tanstack-query/devtools";
-import { useCartStore } from "../lib/cart-store";
+import { Footer } from "#/components/footer";
+import { Navbar } from "#/components/navbar";
+import { useCartHydration } from "#/hooks/use-cart-hydration";
+import ClerkProvider from "#/integrations/clerk/provider";
+import TanStackQueryDevtools from "#/integrations/tanstack-query/devtools";
 import appCss from "../styles.css?url";
 
 interface MyRouterContext {
@@ -42,26 +41,15 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 	shellComponent: RootDocument,
 });
 
-function CartHydration() {
-	useEffect(() => {
-		if (useCartStore.persist.hasHydrated()) {
-			useCartStore.getState().markHydrated();
-			return;
-		}
-		void useCartStore.persist.rehydrate();
-	}, []);
-
-	return null;
-}
-
 function RootDocument({ children }: { children: React.ReactNode }) {
+	useCartHydration();
+
 	return (
 		<html lang="es">
 			<head>
 				<HeadContent />
 			</head>
 			<body>
-				<CartHydration />
 				<ClerkProvider>
 					<a
 						href="#contenido"

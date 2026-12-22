@@ -12,46 +12,40 @@ import {
 import { useServerFn } from "@tanstack/react-start";
 import { normalizeProductListFilters } from "./api-filters";
 import type {
+	CategoryInput,
 	CreateOrderInput,
 	OrderStatus,
 	ProductFilters,
 	ProductInput,
-	SessionInput,
-	VariantInput,
 } from "./api-types";
 import {
+	createCategory,
 	createOrder,
 	createProduct,
-	createSession,
-	createVariant,
+	deleteCategory,
 	deleteOrder,
 	deleteProduct,
 	deleteProductImage,
-	deleteSession,
-	deleteSessionBackground,
-	deleteVariant,
 	generateImageThumbnails,
+	getAdminCategories,
 	getAdminOrders,
 	getAdminProducts,
-	getAdminSessions,
+	getCategories,
+	getFeaturedCategories,
 	getHealth,
 	getImageReprocessStatus,
-	getPremiumProducts,
 	getProduct,
 	getProducts,
-	getSessions,
 	loginAdmin,
 	logoutAdmin,
 	reorderProductImages,
-	setProductSession,
+	setProductCategory,
 	startImageReprocess,
+	updateCategory,
 	updateOrderStatus,
 	updateProduct,
 	updateProductImageAlt,
-	updateSession,
-	updateVariant,
 	uploadProductImage,
-	uploadSessionBackground,
 } from "./server-functions";
 
 export const API_CACHE_TIME_MS = 30 * 60 * 1000;
@@ -75,13 +69,13 @@ export const apiQueryKeys = {
 				normalizeProductListFilters(filters),
 			] as const,
 		product: (id: string) => [...catalogKey, "product", id] as const,
-		sessions: [...catalogKey, "sessions"] as const,
-		premium: [...catalogKey, "premium"] as const,
+		categories: [...catalogKey, "categories"] as const,
+		featuredCategories: [...catalogKey, "categories", "featured"] as const,
 	},
 	admin: {
 		all: adminKey,
 		products: [...adminKey, "products"] as const,
-		sessions: [...adminKey, "sessions"] as const,
+		categories: [...adminKey, "categories"] as const,
 		orders: [...adminKey, "orders"] as const,
 		imageReprocess: [...adminKey, "image-reprocess"] as const,
 	},
@@ -132,22 +126,24 @@ export function productQueryOptions(
 	});
 }
 
-export function sessionsQueryOptions(
-	fetchSessions: ServerFnCaller<typeof getSessions> = getSessions,
+export function categoriesQueryOptions(
+	fetchCategories: ServerFnCaller<typeof getCategories> = getCategories,
 ) {
 	return queryOptions({
-		queryKey: apiQueryKeys.catalog.sessions,
-		queryFn: ({ signal }) => fetchSessions({ signal }),
+		queryKey: apiQueryKeys.catalog.categories,
+		queryFn: ({ signal }) => fetchCategories({ signal }),
 		...cacheOptions,
 	});
 }
 
-export function premiumProductsQueryOptions(
-	fetchPremium: ServerFnCaller<typeof getPremiumProducts> = getPremiumProducts,
+export function featuredCategoriesQueryOptions(
+	fetchFeaturedCategories: ServerFnCaller<
+		typeof getFeaturedCategories
+	> = getFeaturedCategories,
 ) {
 	return queryOptions({
-		queryKey: apiQueryKeys.catalog.premium,
-		queryFn: ({ signal }) => fetchPremium({ signal }),
+		queryKey: apiQueryKeys.catalog.featuredCategories,
+		queryFn: ({ signal }) => fetchFeaturedCategories({ signal }),
 		...cacheOptions,
 	});
 }
@@ -166,15 +162,15 @@ export function adminProductsQueryOptions(
 	});
 }
 
-export function adminSessionsQueryOptions(
+export function adminCategoriesQueryOptions(
 	token: string,
-	fetchAdminSessions: ServerFnCaller<
-		typeof getAdminSessions
-	> = getAdminSessions,
+	fetchAdminCategories: ServerFnCaller<
+		typeof getAdminCategories
+	> = getAdminCategories,
 ) {
 	return queryOptions({
-		queryKey: apiQueryKeys.admin.sessions,
-		queryFn: ({ signal }) => fetchAdminSessions({ data: { token }, signal }),
+		queryKey: apiQueryKeys.admin.categories,
+		queryFn: ({ signal }) => fetchAdminCategories({ data: { token }, signal }),
 		enabled: token.trim().length > 0,
 		...cacheOptions,
 	});
@@ -220,19 +216,26 @@ export function useSuspenseProduct(id: string) {
 	return useSuspenseQuery(productQueryOptions(id, fetchProduct));
 }
 
-export function useSessions() {
-	const fetchSessions = useServerFn(getSessions);
-	return useQuery(sessionsQueryOptions(fetchSessions));
+export function useCategories() {
+	const fetchCategories = useServerFn(getCategories);
+	return useQuery(categoriesQueryOptions(fetchCategories));
 }
 
-export function useSuspenseSessions() {
-	const fetchSessions = useServerFn(getSessions);
-	return useSuspenseQuery(sessionsQueryOptions(fetchSessions));
+export function useSuspenseCategories() {
+	const fetchCategories = useServerFn(getCategories);
+	return useSuspenseQuery(categoriesQueryOptions(fetchCategories));
 }
 
-export function usePremiumProducts() {
-	const fetchPremium = useServerFn(getPremiumProducts);
-	return useQuery(premiumProductsQueryOptions(fetchPremium));
+export function useFeaturedCategories() {
+	const fetchFeaturedCategories = useServerFn(getFeaturedCategories);
+	return useQuery(featuredCategoriesQueryOptions(fetchFeaturedCategories));
+}
+
+export function useSuspenseFeaturedCategories() {
+	const fetchFeaturedCategories = useServerFn(getFeaturedCategories);
+	return useSuspenseQuery(
+		featuredCategoriesQueryOptions(fetchFeaturedCategories),
+	);
 }
 
 export function useCreateOrder() {
@@ -270,9 +273,9 @@ export function useAdminProducts(token: string) {
 	return useQuery(adminProductsQueryOptions(token, fetchAdminProducts));
 }
 
-export function useAdminSessions(token: string) {
-	const fetchAdminSessions = useServerFn(getAdminSessions);
-	return useQuery(adminSessionsQueryOptions(token, fetchAdminSessions));
+export function useAdminCategories(token: string) {
+	const fetchAdminCategories = useServerFn(getAdminCategories);
+	return useQuery(adminCategoriesQueryOptions(token, fetchAdminCategories));
 }
 
 export function useAdminOrders(token: string) {
@@ -347,96 +350,25 @@ export function useDeleteProduct() {
 	});
 }
 
-export function useSetProductSession() {
+export function useSetProductCategory() {
 	const queryClient = useQueryClient();
-	const assign = useServerFn(setProductSession);
+	const assign = useServerFn(setProductCategory);
 	return useMutation({
 		mutationFn: ({
 			token,
 			id,
-			sessionId,
+			categoryId,
 		}: {
 			token: string;
 			id: string;
-			sessionId: string | null;
-		}) => assign({ data: { token, id, sessionId } }),
+			categoryId: string | null;
+		}) => assign({ data: { token, id, categoryId } }),
 		onSuccess: () => {
 			void queryClient.invalidateQueries({
 				queryKey: apiQueryKeys.admin.products,
 			});
 			void queryClient.invalidateQueries({
-				queryKey: apiQueryKeys.catalog.all,
-			});
-		},
-	});
-}
-
-export function useCreateVariant() {
-	const queryClient = useQueryClient();
-	const create = useServerFn(createVariant);
-	return useMutation({
-		mutationFn: ({
-			token,
-			productId,
-			input,
-		}: {
-			token: string;
-			productId: string;
-			input: VariantInput;
-		}) => create({ data: { token, productId, input } }),
-		onSuccess: () => {
-			void queryClient.invalidateQueries({
-				queryKey: apiQueryKeys.admin.products,
-			});
-			void queryClient.invalidateQueries({
-				queryKey: apiQueryKeys.catalog.all,
-			});
-		},
-	});
-}
-
-export function useUpdateVariant() {
-	const queryClient = useQueryClient();
-	const update = useServerFn(updateVariant);
-	return useMutation({
-		mutationFn: ({
-			token,
-			productId,
-			variantId,
-			input,
-		}: {
-			token: string;
-			productId: string;
-			variantId: string;
-			input: VariantInput;
-		}) => update({ data: { token, productId, variantId, input } }),
-		onSuccess: () => {
-			void queryClient.invalidateQueries({
-				queryKey: apiQueryKeys.admin.products,
-			});
-			void queryClient.invalidateQueries({
-				queryKey: apiQueryKeys.catalog.all,
-			});
-		},
-	});
-}
-
-export function useDeleteVariant() {
-	const queryClient = useQueryClient();
-	const remove = useServerFn(deleteVariant);
-	return useMutation({
-		mutationFn: ({
-			token,
-			productId,
-			variantId,
-		}: {
-			token: string;
-			productId: string;
-			variantId: string;
-		}) => remove({ data: { token, productId, variantId } }),
-		onSuccess: () => {
-			void queryClient.invalidateQueries({
-				queryKey: apiQueryKeys.admin.products,
+				queryKey: apiQueryKeys.admin.categories,
 			});
 			void queryClient.invalidateQueries({
 				queryKey: apiQueryKeys.catalog.all,
@@ -545,15 +477,15 @@ export function useStartImageReprocess() {
 	});
 }
 
-export function useCreateSession() {
+export function useCreateCategory() {
 	const queryClient = useQueryClient();
-	const create = useServerFn(createSession);
+	const create = useServerFn(createCategory);
 	return useMutation({
-		mutationFn: ({ token, input }: { token: string; input: SessionInput }) =>
+		mutationFn: ({ token, input }: { token: string; input: CategoryInput }) =>
 			create({ data: { token, input } }),
 		onSuccess: () => {
 			void queryClient.invalidateQueries({
-				queryKey: apiQueryKeys.admin.sessions,
+				queryKey: apiQueryKeys.admin.categories,
 			});
 			void queryClient.invalidateQueries({
 				queryKey: apiQueryKeys.catalog.all,
@@ -562,9 +494,9 @@ export function useCreateSession() {
 	});
 }
 
-export function useUpdateSession() {
+export function useUpdateCategory() {
 	const queryClient = useQueryClient();
-	const update = useServerFn(updateSession);
+	const update = useServerFn(updateCategory);
 	return useMutation({
 		mutationFn: ({
 			token,
@@ -573,11 +505,11 @@ export function useUpdateSession() {
 		}: {
 			token: string;
 			id: string;
-			input: SessionInput;
+			input: CategoryInput;
 		}) => update({ data: { token, id, input } }),
 		onSuccess: () => {
 			void queryClient.invalidateQueries({
-				queryKey: apiQueryKeys.admin.sessions,
+				queryKey: apiQueryKeys.admin.categories,
 			});
 			void queryClient.invalidateQueries({
 				queryKey: apiQueryKeys.catalog.all,
@@ -586,51 +518,18 @@ export function useUpdateSession() {
 	});
 }
 
-export function useDeleteSession() {
+export function useDeleteCategory() {
 	const queryClient = useQueryClient();
-	const remove = useServerFn(deleteSession);
+	const remove = useServerFn(deleteCategory);
 	return useMutation({
 		mutationFn: ({ token, id }: { token: string; id: string }) =>
 			remove({ data: { token, id } }),
 		onSuccess: () => {
 			void queryClient.invalidateQueries({
-				queryKey: apiQueryKeys.admin.sessions,
+				queryKey: apiQueryKeys.admin.categories,
 			});
 			void queryClient.invalidateQueries({
 				queryKey: apiQueryKeys.admin.products,
-			});
-			void queryClient.invalidateQueries({
-				queryKey: apiQueryKeys.catalog.all,
-			});
-		},
-	});
-}
-
-export function useUploadSessionBackground() {
-	const queryClient = useQueryClient();
-	const upload = useServerFn(uploadSessionBackground);
-	return useMutation({
-		mutationFn: (form: FormData) => upload({ data: form }),
-		onSuccess: () => {
-			void queryClient.invalidateQueries({
-				queryKey: apiQueryKeys.admin.sessions,
-			});
-			void queryClient.invalidateQueries({
-				queryKey: apiQueryKeys.catalog.all,
-			});
-		},
-	});
-}
-
-export function useDeleteSessionBackground() {
-	const queryClient = useQueryClient();
-	const remove = useServerFn(deleteSessionBackground);
-	return useMutation({
-		mutationFn: ({ token, id }: { token: string; id: string }) =>
-			remove({ data: { token, id } }),
-		onSuccess: () => {
-			void queryClient.invalidateQueries({
-				queryKey: apiQueryKeys.admin.sessions,
 			});
 			void queryClient.invalidateQueries({
 				queryKey: apiQueryKeys.catalog.all,

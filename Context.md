@@ -6,115 +6,139 @@ Implementation context for developers and AI agents working on this project.
 
 ## 1. Project Vision
 
-A professional e-commerce mini-market selling groceries, food, clothing, and more. Users browse products, add to cart, and complete purchases via WhatsApp. Admins manage products/categories/orders through a separate studio app. Production deployment on IONOS (Docker), with a Render preview for customer demos.
+A professional e-commerce mini-market selling groceries, food, household goods, and more. Customers browse products, add them to the cart, and complete purchases via WhatsApp. Admins manage products, categories, images, and orders through a studio app (API exists; UI pending). Production deployment is planned on IONOS (Docker), with a Render preview for customer demos.
 
 ---
 
-## 2. Domain Decisions (from project-scope.md)
+## 2. Domain Decisions
 
-- **Checkout**: WhatsApp only — pre-filled `wa.me/...?text=...` message link with cart info. No payment gateway.
-- **Cart**: Persisted in `localStorage` via Zustand.
-- **Roles**: `admin` and `customer`. Admins access the studio app.
-- **Inventory**: Not tracked in customer app. Manual via studio app.
-- **Order management**: Not needed in customer app.
-- **Security**: Backend rate limiting, throttling, security best practices.
-- **Deployment**: Docker to IONOS (prod), Render (preview).
-- **Error handling**: Product-not-found, internet errors, etc.
+- **Identity**: Clerk manages customer identities on the frontend. The backend does **not** store a `users` table or roles. The admin studio uses the backend's separate password + HMAC auth for now.
+- **Catalog**: A product belongs to zero or one category (`products.category_id`, nullable). There are no product variants, no size/color/SKU/stock fields, and no premium series.
+- **Checkout**: WhatsApp only — pre-filled `wa.me/...?text=...` message link with cart info. No payment gateway and no payment/order table changes planned yet.
+- **Cart**: Persisted in `localStorage` through Zustand. Items are keyed by `productId`; the store version is 2 and old variant-based carts are discarded.
+- **Inventory**: Not tracked in the customer app or backend. Stock is not a product field.
+- **Order management**: Admin orders API exists (list, delete, update status); there is no customer order history page.
+- **Security**: Backend rate limiting, HMAC admin tokens, CORS configuration, security headers, and image byte validation.
+- **Deployment**: Docker to IONOS (prod), Render (preview). Not configured yet.
+- **Error handling**: Product not found, API errors, empty states, and network errors handled in storefront.
 - **Analytics**: Not needed for now.
-- **SEO**: SSR with dynamic meta tags, sitemap, JSON-LD.
-- **Image optimization**: Optimized product images.
+- **SEO**: SSR with per-route meta tags is partially present; sitemap and JSON-LD are pending.
+- **Images**: Backend validates and optimizes uploads to WebP/JPEG and creates thumbnails; admin upload UI is pending.
 
 ---
 
-## 3. Data Model (Target — not fully implemented)
-
-### Users
-
-- id, clerk_id, email, role (`admin` | `customer`), created_at
+## 3. Data Model (current)
 
 ### Categories
 
-- id, name, slug, description
+- `id`, `slug` (unique), `name`, `description`, `sort_order`, `visible`, `created_at`, `updated_at`
+- Public list returns only visible categories and counts only published products.
+- Deleting a category sets `products.category_id = NULL`.
 
 ### Products
 
-- id, name, slug, description, price, **original_price** (discount), category_id, images[], is_active, created_at, updated_at
+- `id`, `slug` (unique), `name`, `description`, `base_price_cents`, `original_price_cents` (nullable discount price), `published`, `category_id` (nullable FK), `created_at`, `updated_at`
+- Images live in `product_images`: `id`, `product_id`, `blob_key`, `content_type`, `size_bytes`, `sort_order`, `alt_text`
+- No `variants`, `is_premium`, `premium_rank`, or `session_id`.
 
-### Product Variants
+### Orders
 
-- id, product_id, name (e.g. "Size"), value (e.g. "M"), price_adjustment, stock, is_active
-
-### Orders (customer app)
-
-- id, user_id, customer_name, customer_phone, delivery_address, notes, total, status, whatsapp_sent, created_at
+- `id`, `status`, `customer_name`, `customer_phone`, `delivery_address`, `notes`, `total_cents`, `created_at`, `updated_at`
+- Statuses: `Pending`, `Confirmed`, `Preparing`, `Shipped`, `Delivered`, `Cancelled`.
 
 ### Order Items
 
-- id, order_id, product_id, variant_id, product_name_snapshot, size_snapshot, color_snapshot, unit_price, quantity, line_total
+- `id`, `order_id`, `product_id` (snapshot reference, no FK), `product_name_snapshot`, `unit_price_cents`, `quantity`, `line_total_cents`, `sort_order`
+- No variant, size, or color columns.
+
+### Removed by migration `0009`
+
+- `product_variants`, `product_premium`, `catalog_sessions`, `users`
+- Product columns `is_premium`, `premium_rank`, `session_id`
+- `product_images.variant_id`
+- `order_items.variant_id`, `size_snapshot`, `color_snapshot`
 
 ---
 
 ## 4. Current Implementation State
 
-### Backend (`backend/`) — ~80% of API done
+### Backend (`backend/`) — catalog, categories, images, orders, admin API
 
-**Stack**: Rust, Axum, sqlx (PostgreSQL), uuid, chrono, hmac/pbkdf2 (auth), tower-http (CORS, security headers, static file serving).
+**Stack**: Rust, Axum, sqlx (PostgreSQL), uuid, chrono, hmac/pbkdf2, tower-http (CORS, security headers, static files, compression).
 
-**What works:**
+**Public API:**
 
-- Full product catalog API with search, filtering (size, color, session, tier), pagination
-- Premium product series endpoint
-- Product variants (size, color, SKU, price override, stock)
-- Product images (upload with validation, reorder, alt text, delete)
-- Sessions/categories with background images
-- Orders (create with customer details, snapshots, totals in cents)
-- Admin order management (list, delete, update status: Pending/Confirmed/Preparing/Shipped/Delivered/Cancelled)
-- Admin auth: password login with HMAC token (8h expiry), rate limiting (10 fails / 15 min)
-- Security headers, CORS, image validation (magic bytes, size, dimensions)
+- `GET /api/health`
+- `GET /api/products` — `search`, `category` (slug, visible only), `offers`, `page`, `page_size`
+- `GET /api/products/:id` — published product with images and `categoryId`
+- `GET /api/categories` — visible categories with published product counts
+- `POST /api/orders` — customer details + `items: [{ productId, quantity }]`; prices resolved server-side and totals stored in cents
+- `POST /api/auth/login` — admin password login, IP rate limit (10 fails / 15 min)
+- `POST /api/auth/logout` — stateless no-op
 
-**What needs changing:**
+**Admin API (`Authorization: Bearer <token>`):**
 
-- Auth: Custom HMAC → Clerk JWT verification
-- Production schema already includes `users.role` and `products.original_price_cents`
+- `GET/POST /api/admin/products`, `PUT/DELETE /api/admin/products/:id`
+- `PATCH /api/admin/products/:id/category`
+- `POST/PATCH /api/admin/products/:id/images`, `DELETE/PATCH /api/admin/products/:id/images/:image_id`
+- `GET/POST /api/admin/images/generate-thumbs`, `GET/POST /api/admin/images/reprocess`
+- `GET/POST /api/admin/categories`, `PUT/DELETE /api/admin/categories/:id`
+- `GET /api/admin/orders`, `DELETE /api/admin/orders/:id`, `PATCH /api/admin/orders/:id/status`
 
-### Frontend (`frontend/`) — ~10% done
+**What is gone:** `/api/premium`, `/api/sessions`, all variant endpoints, session background endpoints, premium sheet fields, users persistence.
 
-**Stack**: Tanstack Start, Tanstack Router, Tanstack Query, Tanstack Forms, Clerk, Shadcn UI, Tailwind v4, Zod, Biome.
+**Operational notes:**
 
-**What works:**
+- Migrations run automatically at backend startup (`sqlx::migrate!`).
+- `0009_simplify_catalog.sql` is destructive and clears all products. Back up before deploying.
+- `deploy/seed-dummy-data.sql` is manual and idempotent: 6 categories, 40 products (36 published), 2 demo orders; it replaces only known legacy seed orders.
+- Old product upload files are not removed by SQL migrations.
 
-- Project scaffolded with Vite
-- Clerk provider wrapping app
-- Tanstack Query client provider
-- Router with View Transitions enabled
-- Shadcn UI components (button, input, select, label, switch, slider, textarea)
-- Home page placeholder
+### Frontend (`frontend/`) — storefront implemented
 
-**What needs building:**
+**Stack**: Tanstack Start, Tanstack Router, Tanstack Query, Tanstack Forms, Clerk, Shadcn UI, Tailwind v4, Zod, Zustand, Biome.
 
-- All e-commerce routes (products, product detail, cart, checkout)
-- Zustand cart store
-- WhatsApp checkout flow
-- SEO meta tags, sitemap
-- Admin studio UI (separate routes or app)
+**Implemented routes:**
+
+- `/` — home with hero search, category tiles linking to category slugs, offers CTA
+- `/productos` — catalog with search, category filter, offers, infinite pagination, empty/error states
+- `/producto/$id` — product gallery, direct add-to-cart, price/discount display; no variants or premium
+- `/categorias` — visible categories with product counts and links to filtered catalog
+- `/carrito` — editable product quantities, totals, clear cart; checkout not implemented
+
+**Client/data layer:**
+
+- `lib/api.ts` typed Rust API client (Zod contract parsing)
+- `lib/api-types.ts` schemas/types: products, categories, images, orders, filters, inputs
+- `lib/queries.ts` TanStack Query hooks and invalidation for public + admin endpoints
+- `lib/server-functions.ts` TanStack Start server functions
+- `lib/cart-store.ts` Zustand v2 persistence keyed by `productId`
+- `lib/product-search.ts` / `lib/api-filters.ts` search params and query-string generation
+
+**Still missing:** checkout flow (`POST /api/orders` + WhatsApp link), admin studio UI, full SEO/sitemap, image upload UI.
 
 ---
 
 ## 5. Key Files to Know
 
-| File                             | Purpose                                                     |
-| -------------------------------- | ----------------------------------------------------------- |
-| `backend/src/main.rs`            | Entire Axum API (773 lines)                                 |
-| `backend/migrations/`            | 8 PostgreSQL migrations (0001–0008)                         |
-| `frontend/src/start.ts`          | Tanstack Start instance (Clerk + CSRF middleware)           |
-| `frontend/src/router.tsx`        | Router config (View Transitions, SSR query)                 |
-| `frontend/src/routes/__root.tsx` | Root route (ClerkProvider, devtools, meta)                  |
-| `frontend/src/routes/index.tsx`  | Home placeholder                                            |
-| `frontend/src/lib/api.ts`        | Typed client for the Rust API (no ORM)                      |
-| `frontend/src/lib/utils.ts`      | `cn()` helper                                               |
-| `frontend/src/components/ui/`    | Shadcn UI primitives                                        |
-| `frontend/package.json`          | Dependencies (Tanstack Forms `@tanstack/react-form` 1.33.6) |
-| `backend/Cargo.toml`             | Backend dependencies                                        |
+| File                                                 | Purpose                                                     |
+| ---------------------------------------------------- | ----------------------------------------------------------- |
+| `backend/migrations/0009_simplify_catalog.sql`       | Destructive catalog cleanup and categories introduction     |
+| `backend/src/main.rs`                                | Router, middleware, static serving                          |
+| `backend/src/handlers.rs`                            | Public catalog, orders, admin CRUD, image handlers          |
+| `backend/src/db.rs`                                  | Product views, category queries, order items, catalog SQL   |
+| `backend/src/models.rs`                              | Rows, views, inputs, helpers                                |
+| `deploy/seed-dummy-data.sql`                         | Minimarket demo catalog/orders                              |
+| `tests/audit-api.py`                                 | Active API contract audit (103 checks)                      |
+| `frontend/src/lib/api-types.ts`                      | Frontend Zod schemas/types                                  |
+| `frontend/src/lib/api.ts`                            | Typed API client                                            |
+| `frontend/src/lib/queries.ts`                        | Query options and hooks                                    |
+| `frontend/src/lib/cart-store.ts`                     | Product-keyed Zustand cart                                  |
+| `frontend/src/routes/categorias.tsx`                 | Categories page                                             |
+| `frontend/src/routes/productos.tsx`                  | Product catalog                                             |
+| `frontend/src/routes/producto.$id.tsx`               | Product detail                                              |
+| `frontend/src/routes/carrito.tsx`                    | Cart page                                                   |
+| `frontend/src/routeTree.gen.ts`                      | Generated route tree (regenerate with `bun run build`)      |
 
 ---
 
@@ -122,29 +146,33 @@ A professional e-commerce mini-market selling groceries, food, clothing, and mor
 
 ### Naming
 
-- Use `original_price` (not `fake_price`) for discount pricing.
-- Money in cents (integers) in DB; convert to float only for display.
-- Slugs: ASCII, lowercase, hyphenated, unique.
+- Use `original_price_cents` for discount pricing; `base_price_cents` for sale price.
+- Money is always in cents (integers) in DB; API returns decimal currency values for display.
+- Slugs are ASCII, lowercase, hyphenated, unique.
 
 ### Frontend
 
-- Forms: Tanstack Forms + Zod validation.
-- Styling: Tailwind via `cn()` helper.
-- Auth: Clerk `Show`/`SignInButton`/`UserButton` components.
-- Routes: File-based, `createFileRoute`.
-- State: Zustand for cart (localStorage persistence).
+- UI copy in Spanish; code/API identifiers in English.
+- Forms: Tanstack Forms + Zod.
+- Styling: Tailwind via `cn()` helper and Boommarket palette.
+- Auth: Clerk `Show`/`SignInButton`/`UserButton` for storefront identity; no backend user table.
+- Routes: file-based, `createFileRoute`; never edit `routeTree.gen.ts`.
+- State: Zustand cart persisted in localStorage, keyed by `productId`.
+- Public category filter uses category slug (`?category=panaderia`).
 
 ### Backend
 
-- Admin routes: check `is_admin()` via `Authorization: Bearer <token>`.
-- Public API: no auth required for catalog.
+- Admin routes check `is_admin()` via Bearer token.
+- Public catalog requires no auth.
 - Errors: JSON `{ "request": "message" }`.
-- Images: validate by magic bytes, not content-type header.
+- Images: validate by magic bytes, optimize on upload, serve from `/uploads` with immutable cache.
+- Categories: public list counts only published products; hidden categories cannot be used to filter public products.
+- Orders: resolve product existence/published/price in the transaction; snapshot data into `order_items`.
 
 ### Git / Workflow
 
-- Branch strategy: `main`, `develop`, `feature/*`
-- Commit messages: conventional commits (`feat:`, `fix:`, `chore:`, `docs:`)
+- Branch strategy: `main`, `develop`, `feature/*`.
+- Commit messages: conventional commits (`feat:`, `fix:`, `chore:`, `docs:`).
 
 ---
 
@@ -152,7 +180,7 @@ A professional e-commerce mini-market selling groceries, food, clothing, and mor
 
 ### Backend
 
-- `DATABASE_URL` — PostgreSQL connection string (local dev default: `postgresql://devuser:...@localhost:5432/boom_market`)
+- `DATABASE_URL` — PostgreSQL connection string
 - `ADMIN_PASSWORD_HASH` — PBKDF2 hash of admin password
 - `AUTH_SIGNING_KEY` — HMAC signing key for admin tokens
 - `UPLOADS_DIR` — directory for uploaded images (default: `uploads`)
@@ -164,24 +192,34 @@ A professional e-commerce mini-market selling groceries, food, clothing, and mor
 
 ### Frontend
 
-- `API_BASE_URL` — URL of the Rust API used by server functions (default `http://localhost:8080/api`)
-- Clerk keys: `VITE_CLERK_PUBLISHABLE_KEY` (check Clerk docs for exact prefix)
+- `API_BASE_URL` — URL of the Rust API used by server functions (default: `http://localhost:8080/api`)
+- Clerk keys: `VITE_CLERK_PUBLISHABLE_KEY` / Clerk secret key for server runtime.
 
 ---
 
-## 8. Deployment Plan
+## 8. Verification Commands
 
-1. **Render** — preview deploy for customer review (before IONOS)
-2. **IONOS** — production deploy via Docker
-3. Dockerfile needed (multi-stage: build Rust binary + frontend, serve static files)
-4. Domain DNS + SSL on IONOS
+```bash
+# Backend
+cargo check --manifest-path backend/Cargo.toml --all-targets
+cargo clippy --manifest-path backend/Cargo.toml -- -D warnings
+cargo test --manifest-path backend/Cargo.toml
+
+# Frontend
+cd frontend && bun run build
+cd frontend && bunx tsc --noEmit
+cd frontend && bunx biome check <changed-files>
+
+# API audit (fresh DB + server on PORT=8099)
+AUDIT_BASE="http://127.0.0.1:8099" python3 tests/audit-api.py
+```
 
 ---
 
 ## 9. Open Questions / Decisions Pending
 
 - Will the admin studio be a separate app or admin routes within the same frontend?
-- How will Clerk roles be synced to the backend? (Clerk metadata vs. DB `users` table)
+- When should backend admin auth move from custom HMAC to Clerk JWT / Clerk roles?
 - WhatsApp message format: full cart item list or order reference ID? (URL length limits)
-- Image optimization strategy on frontend: Next/Image equivalent, or manual?
-- Docker base image for Rust backend (distroless, slim, etc.)?
+- Frontend image optimization strategy?
+- Docker base image and deploy pipeline for Rust backend + Tanstack Start frontend?

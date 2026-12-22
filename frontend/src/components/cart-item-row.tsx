@@ -1,0 +1,92 @@
+import { Link } from "@tanstack/react-router";
+import { Trash2Icon } from "lucide-react";
+import type { CartItem } from "#/lib/cart-store";
+import { MAX_CART_ITEM_QUANTITY, useCartStore } from "#/lib/cart-store";
+import { formatPriceCents } from "#/lib/format";
+import { productImageTransitionStyle } from "#/lib/view-transitions";
+import { QuantityStepper } from "./quantity-stepper";
+import { Button } from "./ui/button";
+
+export interface CartItemRowProps {
+	item: CartItem;
+}
+
+export function CartItemRow({ item }: CartItemRowProps) {
+	const setItemQuantity = useCartStore((state) => state.setItemQuantity);
+	const removeItem = useCartStore((state) => state.removeItem);
+
+	return (
+		<li>
+			<article className="flex gap-4 rounded-2xl border border-border/70 bg-card p-4 sm:gap-5 sm:p-5">
+				<Link
+					to="/producto/$id"
+					params={{ id: item.productId }}
+					className="group relative block aspect-[4/5] w-24 shrink-0 overflow-hidden rounded-xl bg-muted focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:w-28"
+				>
+					{item.imageUrl ? (
+						<img
+							src={item.imageUrl}
+							alt={item.name}
+							loading="lazy"
+							decoding="async"
+							style={productImageTransitionStyle(item.productId)}
+							className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+						/>
+					) : (
+						<span
+							aria-hidden="true"
+							style={productImageTransitionStyle(item.productId)}
+							className="flex h-full w-full items-center justify-center bg-gradient-to-br from-secondary/30 to-muted font-display text-3xl font-bold text-primary/40"
+						>
+							{item.name.slice(0, 1)}
+						</span>
+					)}
+				</Link>
+
+				<div className="flex min-w-0 flex-1 flex-col gap-3">
+					<div className="flex items-start justify-between gap-2">
+						<div className="min-w-0">
+							<Link
+								to="/producto/$id"
+								params={{ id: item.productId }}
+								className="rounded-sm font-display text-lg leading-snug font-bold text-foreground underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+							>
+								{item.name}
+							</Link>
+							<p className="mt-1 text-sm text-muted-foreground">
+								{formatPriceCents(item.unitPriceCents)} c/u
+							</p>
+						</div>
+						<Button
+							type="button"
+							variant="ghost"
+							size="icon-xl"
+							aria-label={`Quitar ${item.name} del carrito`}
+							className="shrink-0 text-muted-foreground hover:text-destructive"
+							onClick={() => removeItem(item.productId)}
+						>
+							<Trash2Icon aria-hidden="true" />
+						</Button>
+					</div>
+
+					<div className="mt-auto flex flex-wrap items-center justify-between gap-3">
+						<QuantityStepper
+							variant="compact"
+							value={item.quantity}
+							min={1}
+							max={MAX_CART_ITEM_QUANTITY}
+							legend={`Cantidad de ${item.name}`}
+							decreaseLabel={`Disminuir cantidad de ${item.name}`}
+							increaseLabel={`Aumentar cantidad de ${item.name}`}
+							onChange={(quantity) => setItemQuantity(item.productId, quantity)}
+						/>
+
+						<p className="font-display text-xl font-bold text-foreground">
+							{formatPriceCents(item.unitPriceCents * item.quantity)}
+						</p>
+					</div>
+				</div>
+			</article>
+		</li>
+	);
+}

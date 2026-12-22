@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowUpIcon } from "lucide-react";
 import { emptyProductSearch } from "#/lib/product-search";
+import { Brand } from "./brand";
 import { Button } from "./ui/button";
 import { Separator } from "./ui/separator";
 
@@ -42,18 +43,7 @@ export function Footer() {
 			<div className="mx-auto flex w-full max-w-7xl flex-col gap-10 px-4 py-12 sm:px-6 lg:gap-12 lg:px-8 lg:py-16">
 				<div className="grid gap-10 xl:grid-cols-12 xl:gap-16">
 					<div className="flex flex-col items-start gap-5 xl:col-span-5">
-						<Link
-							to="/"
-							aria-label="Boommarket, ir al inicio"
-							className="inline-flex min-h-11 shrink-0 items-baseline rounded-sm text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground focus-visible:ring-offset-4 focus-visible:ring-offset-primary"
-						>
-							<span className="font-display text-3xl font-bold leading-none tracking-[-0.06em]">
-								Boom
-							</span>
-							<span className="-ml-0.5 text-lg font-extrabold leading-none tracking-[-0.055em]">
-								market
-							</span>
-						</Link>
+						<Brand variant="footer" />
 						<p className="max-w-md text-balance font-display text-2xl font-semibold leading-tight tracking-[-0.01em] text-primary-foreground sm:text-3xl">
 							Tu compra de todos los días, simple y cercana.
 						</p>
@@ -125,8 +115,8 @@ export function Footer() {
 								</Link>
 							</li>
 							<li>
-								<Link to="/sesiones" className={footerLinkClassName}>
-									Colecciones
+								<Link to="/categorias" className={footerLinkClassName}>
+									Categorías
 								</Link>
 							</li>
 							<li>

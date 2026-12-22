@@ -1,33 +1,36 @@
 # Roadmap — BoomMarket / Minimarket
 
-> Fecha: 2026-12-20 · Repos: `BoomMarket/Minimarket`
-> Backend portado de `Jorge-Luis-Herrera/Jenny` (JEN STUDIO) commit `0023e2e`.
+> Fecha: 2026-12-22 · Repos: `BoomMarket/Minimarket`
+> Backend portado de `Jorge-Luis-Herrera/Jenny` (JEN STUDIO) commit `0023e2e` y adaptado al dominio minimarket.
 
 ## Estado actual (snapshot)
 
 | Pieza        | Estado               | Detalle                                                                                                                                                                      |
 | ------------ | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Backend**  | Portado y verificado | Rust/Axum + SQLx/PostgreSQL, portado completo desde Jenny (catálogo, variantes, pedidos, panel admin, imágenes WebP/miniaturas, rate-limit, migraciones). Suite de tests en `tests/`. |
-| **Frontend** | Esqueleto            | TanStack Start (React 19 SSR) + Tailwind 4 + Clerk + cliente API tipado contra el backend (sin ORM). Solo páginas base. Lo desarrolla el compañero.                    |
+| **Backend**  | Refactorizado        | Rust/Axum + SQLx/PostgreSQL: catálogo por categorías, pedidos por `productId`, imágenes WebP/miniaturas, panel admin, rate-limit, migración `0009`. Auditoría API en `tests/`. |
+| **Frontend** | Storefront listo    | TanStack Start (React 19 SSR) + Tailwind 4 + Clerk + cliente API tipado. Home, productos, ficha, categorías y carrito implementados; checkout y panel admin pendientes.      |
 | **Deploy**   | Sin definir          | Infraestructura de Jenny (Oracle VM + Docker + Caddy, e IONOS/PHP) sirve de referencia ya probada. A cargo de Jorge.                                                         |
 
 ## Qué ya trae el backend (no reimplementar)
 
-- **Catálogo** con búsqueda, filtros (talla/color/sesión) y paginación **en SQL** (`GET /api/products?search=&size=&color=&session=&page=&page_size=&tier=`).
-- **Sesiones/categorías** con fondo fotográfico y orden (`/api/sessions`, CRUD admin).
-- **Premium** separado del catálogo (`/api/premium`).
-- **Pedidos sin cuenta**: `POST /api/orders` recalcula totales en servidor, es transaccional y guarda snapshots; la carrera de stock está protegida.
-- **Panel admin**: auth propia (PBKDF2-600k + token HMAC-SHA256 con expiración), rate-limit de login (10 fallos/IP/15 min), CRUD de productos, variantes, imágenes (subida multipart, reordenación, alt, miniaturas), fondos de sesión, pedidos con estados.
+- **Catálogo** con búsqueda, filtro por categoría visible (slug), ofertas y paginación **en SQL** (`GET /api/products?search=&category=&offers=&page=&page_size=`).
+- **Categorías** (una nullable por producto) con orden y visibilidad (`/api/categories`, CRUD admin, `PATCH /api/admin/products/:id/category`). Sin fondos de sesión.
+- **Pedidos sin cuenta**: `POST /api/orders` acepta `{ productId, quantity }`, recalcula totales en servidor, es transaccional y guarda snapshots; sin stock ni variantes.
+- **Panel admin**: auth propia (PBKDF2-600k + token HMAC-SHA256 con expiración), rate-limit de login (10 fallos/IP/15 min), CRUD de productos, categorías, imágenes (subida multipart, reordenación, alt, miniaturas) y pedidos con estados.
 - **Imágenes**: validación por bytes mágicos, límites de peso/dimensión, WebP con pérdida, miniaturas 600 px, reproceso en segundo plano, `Cache-Control: immutable`.
 - **Infra**: dinero en céntimos enteros, migraciones versionadas (`sqlx::migrate!`), cabeceras de seguridad (HSTS, nosniff, X-Frame-Options, Referrer-Policy), CORS configurable, compresión gzip/brotli.
-- **Tests**: 5 suites contra el API real (`tests/run-all.sh`): api (98 casos), 415, galería, paginación, dinero.
+- **Tests**: una suite activa contra el API real (`tests/run-all.sh`): `audit-api.py` con 103 comprobaciones.
+
+## Retirado en el refactor de dominio
+
+- Variantes de producto (talla/color/SKU/stock/precio override), serie premium y ficha técnica, sesiones de catálogo con fondo, y tabla local `users` (Clerk gestiona identidades).
 
 ## Decisiones pendientes (bloqueantes para avanzar)
 
 | #   | Decisión                                                                                                             | Opciones                                                                                                                                                                                     | Recomendación                                                                                                                                                            | Dueño             |
 | --- | -------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------- |
-| D1  | **Modelo de dominio**: el backend de Jenny es de ropa (tallas, colores, sesiones). ¿Qué vende el minimarket?         | a) Reutilizar tal cual (sesiones→categorías, variantes talla/color opcionales) · b) Adaptar modelo (categorías sí, variantes por peso/volumen/presentación)                                  | Empezar con (a): el modelo ya soporta productos **sin talla** (commit `23e7910`), y renombrar "sesión"→"categoría" es cosmético. Adaptar solo si el producto lo exige.   | Jorge + compañero |
-| D2  | **Capa de datos del frontend**: el esqueleto traía Drizzle+Postgres y Clerk, pero el backend expone su propia API | a) Frontend consume la API Rust (BD única) · b) Frontend con BD propia (doble fuente de verdad)                                                                                              | **(a) aplicado**: Drizzle/pg eliminados del frontend; el backend PostgreSQL es la fuente de verdad. Clerk solo si hay cuentas de cliente (si no, quitarlo). El admin usa el token del backend. | Compañero         |
+| D1  | **Modelo de dominio**: el backend de Jenny es de ropa (tallas, colores, sesiones). ¿Qué vende el minimarket?         | a) Reutilizar tal cual (sesiones→categorías, variantes talla/color opcionales) · b) Adaptar modelo (categorías sí, variantes por peso/volumen/presentación)                                  | **(b) aplicado**: una categoría nullable por producto, sin variantes, sin premium y sin tabla local de usuarios. Migración `0009` + API + frontend + seed actualizados. | Jorge + compañero |
+| D2  | **Capa de datos del frontend**: el esqueleto traía Drizzle+Postgres y Clerk, pero el backend expone su propia API | a) Frontend consume la API Rust (BD única) · b) Frontend con BD propia (doble fuente de verdad)                                                                                              | **(a) aplicado**: Drizzle/pg eliminados del frontend; el backend PostgreSQL es la fuente de verdad. Clerk gestiona identidades de cliente; el admin usa el token del backend. | Compañero         |
 | D3  | **Moneda y locale**                                                                                                  | MXN / USD / EUR                                                                                                                                                                              | Decidir ya: el backend guarda céntimos (moneda-agnóstico); la moneda se formatea en frontend. Jenny vivió este dolor (F8: EUR en tienda, MXN en panel).                  | Jorge             |
 | D4  | **Checkout**                                                                                                         | a) Pedido directo `POST /api/orders` · b) Encargo por WhatsApp (modelo Jenny) · c) Ambos                                                                                                     | **(c)**: pedido directo + botón "enviar por WhatsApp" con el resumen. El backend ya soporta (a); (b) es puro frontend.                                                   | Compañero         |
 | D5  | **Hosting**                                                                                                          | a) Oracle Cloud Always Free (ARM) + Docker + Caddy · b) VPS de pago (Hetzner/DO) · c) IONOS (exige port a PHP, no recomendado) · d) PaaS (Render/Fly: ojo con volúmenes para SQLite/uploads) | **(a)** si el tráfico es modesto: Jenny ya tiene el setup probado en `Jenny/deploy/oracle` (compose + Caddy + backups). Subir a (b) cuando haga falta.                   | Jorge             |
@@ -37,21 +40,20 @@
 ### Fase 0 — Base del backend ✅ (20 dic 2026)
 
 Port completo del backend de Jenny a `backend/`, suite de tests en `tests/`, scripts locales (`deploy/run-local.sh`, `deploy/generate-hash.py`), `.gitignore` raíz.
-**Cierre logrado:** `cargo build --release` verde, `./tests/run-all.sh` → **api 98/98** (las 4 suites de contrato `.mjs` se omiten hasta que el frontend tenga cliente API; son referencia portada de Jenny) y smoke test manual: health, login, alta de producto y catálogo público.
+**Cierre logrado:** `cargo build --release` verde, auditoría API en verde y smoke test manual: health, login, alta de producto y catálogo público.
 
-### Fase 1 — Decisiones y adaptación de dominio (D1–D4) · ~1 semana
+### Fase 1 — Decisiones y adaptación de dominio ✅ (22 dic 2026)
 
-Cerrar las decisiones de la tabla anterior. Si D1 implica cambiar el modelo (p. ej. categorías en vez de sesiones, variantes sin talla), tocar migración + API + tests **antes** de que el frontend dependa de la forma actual.
-**Cierre:** decisiones documentadas aquí (marcarlas) y, si hubo cambios, tests verdes con el nuevo modelo.
+Aplicado: migración `0009_simplify_catalog.sql`, categorías en lugar de sesiones, eliminación de variantes/premium/usuarios, backend y frontend refactorizados, seed minimarket y auditoría API con 103 comprobaciones. Queda pendiente D3 (moneda/locale) y D4 (flujo de checkout).
 
 ### Fase 2 — Storefront público (compañero) · 2–3 semanas
 
-Home, catálogo con búsqueda/filtros/paginación, ficha de producto (galería, variantes), carrito, checkout (pedido + WhatsApp opcional). Ver `TASKLIST-FRONTEND.md`.
+Home, catálogo con búsqueda/filtro de categoría/ofertas y paginación, ficha de producto (galería, sin variantes), categorías, carrito y checkout (pedido + WhatsApp) pendiente. Ver `TASKLIST-FRONTEND.md`.
 **Cierre:** flujo completo compra-demo en local contra el backend real; QA responsive 375/768/1280.
 
 ### Fase 3 — Panel de administración (compañero) · 2 semanas
 
-Login, productos (CRUD + publicación), variantes, subida de fotos con progreso y galería, categorías, pedidos. Ver `TASKLIST-FRONTEND.md`.
+Login, productos (CRUD + publicación + categoría), subida de fotos con progreso y galería, categorías (sin fondos), pedidos. Ver `TASKLIST-FRONTEND.md`.
 **Cierre:** desde el panel se puede dar de alta un producto con fotos y publicarlo, y cambiar el estado de un pedido.
 
 ### Fase 4 — Integración y QA · 1 semana

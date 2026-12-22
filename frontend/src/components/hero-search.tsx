@@ -1,8 +1,10 @@
 import { useForm } from "@tanstack/react-form";
 import { useNavigate } from "@tanstack/react-router";
 import { SearchIcon } from "lucide-react";
-import { z } from "zod";
-import { emptyProductSearch } from "#/lib/product-search";
+import {
+	emptyProductSearch,
+	productSearchFormSchema,
+} from "#/lib/product-search";
 import { cn } from "#/lib/utils";
 import { Field, FieldError, FieldGroup, FieldLabel } from "./ui/field";
 import {
@@ -12,13 +14,7 @@ import {
 	InputGroupInput,
 } from "./ui/input-group";
 
-const heroSearchSchema = z.object({
-	search: z
-		.string()
-		.trim()
-		.min(1, { error: "Escribe qué producto quieres buscar." })
-		.max(80, { error: "La búsqueda no puede superar los 80 caracteres." }),
-});
+const HERO_SEARCH_ID = "hero-product-search";
 
 interface HeroSearchProps {
 	className?: string;
@@ -28,9 +24,9 @@ export function HeroSearch({ className }: HeroSearchProps) {
 	const navigate = useNavigate();
 	const form = useForm({
 		defaultValues: { search: "" },
-		validators: { onSubmit: heroSearchSchema },
+		validators: { onSubmit: productSearchFormSchema },
 		onSubmit: async ({ value }) => {
-			const { search } = heroSearchSchema.parse(value);
+			const { search } = productSearchFormSchema.parse(value);
 
 			await navigate({
 				to: "/productos",
@@ -39,7 +35,7 @@ export function HeroSearch({ className }: HeroSearchProps) {
 		},
 	});
 
-	const id = "hero-product-search";
+	const id = HERO_SEARCH_ID;
 
 	return (
 		<search

@@ -1,20 +1,15 @@
-use axum::{http::HeaderMap, http::StatusCode};
+use axum::http::{HeaderMap, StatusCode};
 use sqlx::{query, query_as, AssertSqlSafe, PgPool, Row};
 use std::collections::HashMap;
 
-use crate::models::{AppState, ImageRow, PremiumRow, ProductRow, SessionRow, VariantRow, from_cents, url_imagen};
+use crate::models::{AppState, CategoryRow, ImageRow, ProductRow, from_cents, url_imagen};
 
 /// Marcadores `$1, $2...` para un `IN (...)` con el numero de elementos pedido.
 pub fn placeholders(start: usize, n: usize) -> String {
     (0..n).map(|i| format!("${}", start + i)).collect::<Vec<_>>().join(", ")
 }
 
-/// Esquema publico + host de la peticion.
-pub fn url_publica(headers: &HeaderMap) -> String {
-    format!("{}://{}", crate::models::env_or("PUBLIC_SCHEME", "http"), headers.get("host").and_then(|v| v.to_str().ok()).unwrap_or("localhost"))
-}
-
-/// Convierte varios productos en ProductView en una sola pasada (4 consultas totales).
+/// Convierte varios productos en ProductView en una sola pasada (2 consultas totales).
 pub async fn product_views(
     state: &AppState,
     products: Vec<ProductRow>,
@@ -24,21 +19,7 @@ pub async fn product_views(
     let ids: Vec<String> = products.iter().map(|p| p.id.clone()).collect();
     let lista = placeholders(1, ids.len());
 
-    let sql_variantes = format!("SELECT id, product_id, size, color, sku, price_override_cents, stock_quantity, is_active FROM product_variants WHERE product_id IN ({lista}) ORDER BY product_id, size, color");
-    // Audited: the only dynamic part is the `$n` placeholder list; all data is bound.
-    let mut consulta_variantes = query_as::<_, VariantRow>(AssertSqlSafe(sql_variantes.as_str()));
-    for id in &ids { consulta_variantes = consulta_variantes.bind(id); }
-    let mut variantes: HashMap<String, Vec<crate::models::VariantView>> = HashMap::new();
-    for fila in consulta_variantes.fetch_all(&state.db).await? {
-        let precio_base = products.iter().find(|p| p.id == fila.product_id).map(|p| p.base_price_cents).unwrap_or(0);
-        variantes.entry(fila.product_id.clone()).or_default().push(crate::models::VariantView {
-            id: fila.id, size: fila.size, color: fila.color, sku: fila.sku,
-            price: from_cents(fila.price_override_cents.unwrap_or(precio_base)),
-            price_override: fila.price_override_cents.map(from_cents),
-            stock_quantity: fila.stock_quantity, is_active: fila.is_active });
-    }
-
-    let sql_imagenes = format!("SELECT id, product_id, blob_key, content_type, size_bytes, sort_order, alt_text, variant_id FROM product_images WHERE product_id IN ({lista}) ORDER BY product_id, sort_order");
+    let sql_imagenes = format!("SELECT id, product_id, blob_key, content_type, size_bytes, sort_order, alt_text FROM product_images WHERE product_id IN ({lista}) ORDER BY product_id, sort_order");
     let mut consulta_imagenes = query_as::<_, ImageRow>(AssertSqlSafe(sql_imagenes.as_str()));
     for id in &ids { consulta_imagenes = consulta_imagenes.bind(id); }
     let mut imagenes: HashMap<String, Vec<crate::models::ImageView>> = HashMap::new();
@@ -51,21 +32,7 @@ pub async fn product_views(
         imagenes.entry(fila.product_id.clone()).or_default().push(crate::models::ImageView {
             id: fila.id, url: url_imagen(base, &fila.blob_key), thumb_url,
             content_type: fila.content_type, size_bytes: fila.size_bytes,
-            sort_order: fila.sort_order, alt_text: fila.alt_text, variant_id: fila.variant_id });
-    }
-
-    let sql_sesiones = format!("SELECT id, session_id FROM products WHERE id IN ({lista})");
-    let mut consulta_sesiones = query_as::<_, (String, Option<String>)>(AssertSqlSafe(sql_sesiones.as_str()));
-    for id in &ids { consulta_sesiones = consulta_sesiones.bind(id); }
-    let sesiones: HashMap<String, Option<String>> = consulta_sesiones.fetch_all(&state.db).await?.into_iter().collect();
-
-    let sql_premium = format!("SELECT product_id, tagline, composition, fabric_weight_gsm, origin, care, tests, story, limited_units FROM product_premium WHERE product_id IN ({lista})");
-    let mut consulta_premium = query_as::<_, PremiumRow>(AssertSqlSafe(sql_premium.as_str()));
-    for id in &ids { consulta_premium = consulta_premium.bind(id); }
-    let mut fichas: HashMap<String, crate::models::PremiumView> = HashMap::new();
-    for fila in consulta_premium.fetch_all(&state.db).await? {
-        let product_id = fila.product_id.clone();
-        fichas.insert(product_id, fila.into_view());
+            sort_order: fila.sort_order, alt_text: fila.alt_text });
     }
 
     Ok(products.into_iter().map(|product| {
@@ -75,11 +42,8 @@ pub async fn product_views(
             base_price: from_cents(product.base_price_cents),
             original_price: product.original_price_cents.map(from_cents),
             published: product.published,
-            is_premium: product.is_premium, premium_rank: product.premium_rank,
-            session_id: sesiones.get(&id).cloned().flatten(),
-            premium: fichas.remove(&id),
+            category_id: product.category_id,
             created_at: product.created_at, updated_at: product.updated_at,
-            variants: variantes.remove(&id).unwrap_or_default(),
             images: imagenes.remove(&id).unwrap_or_default() }
     }).collect())
 }
@@ -91,43 +55,51 @@ pub async fn init_db(pool: &PgPool) -> Result<(), sqlx::migrate::MigrateError> {
 
 /// Items de un pedido para la respuesta del administrador.
 pub async fn order_items(state: &AppState, order_id: &str) -> Result<Vec<serde_json::Value>, sqlx::Error> {
-    let rows = query("SELECT product_name_snapshot, size_snapshot, color_snapshot, unit_price_cents, quantity, line_total_cents FROM order_items WHERE order_id = $1 ORDER BY sort_order, id")
+    let rows = query("SELECT product_name_snapshot, unit_price_cents, quantity, line_total_cents FROM order_items WHERE order_id = $1 ORDER BY sort_order, id")
         .bind(order_id).fetch_all(&state.db).await?;
     Ok(rows.iter().map(|r| serde_json::json!({
         "name": r.get::<String, _>("product_name_snapshot"),
-        "size": r.get::<String, _>("size_snapshot"),
-        "color": r.get::<String, _>("color_snapshot"),
         "unitPrice": from_cents(r.get::<i64, _>("unit_price_cents")),
         "quantity": r.get::<i64, _>("quantity"),
         "lineTotal": from_cents(r.get::<i64, _>("line_total_cents")),
     })).collect())
 }
 
-/// Filtro del catalogo: publicados, busqueda, talla, color.
+/// Filtro del catalogo: publicados, busqueda y categoria visible por slug.
+///
+/// La busqueda normaliza tildes y dieresis con `translate` para que "platano"
+/// encuentre "Plátanos" y "azucares" encuentre "azúcares".
 pub const CATALOGO_WHERE: &str = "p.published = TRUE \
-    AND ($1::text IS NULL OR lower(p.name) LIKE '%' || lower($1::text) || '%' OR lower(p.description) LIKE '%' || lower($1::text) || '%') \
-    AND ($2::text IS NULL OR EXISTS (SELECT 1 FROM product_variants v WHERE v.product_id = p.id AND v.is_active = TRUE AND v.size = $2::text)) \
-    AND ($3::text IS NULL OR EXISTS (SELECT 1 FROM product_variants v WHERE v.product_id = p.id AND v.is_active = TRUE AND v.color = $3::text))";
+    AND ($1::text IS NULL \
+        OR translate(lower(p.name), 'áàäâãéèëêíìïîóòöôõúùüûñçÁÀÄÂÃÉÈËÊÍÌÏÎÓÒÖÔÕÚÙÜÛÑÇ', 'aaaaaeeeeiiiiooooouuuuncaaaaaeeeeiiiiooooouuuunc') LIKE '%' || translate(lower($1::text), 'áàäâãéèëêíìïîóòöôõúùüûñçÁÀÄÂÃÉÈËÊÍÌÏÎÓÒÖÔÕÚÙÜÛÑÇ', 'aaaaaeeeeiiiiooooouuuuncaaaaaeeeeiiiiooooouuuunc') || '%' \
+        OR translate(lower(p.description), 'áàäâãéèëêíìïîóòöôõúùüûñçÁÀÄÂÃÉÈËÊÍÌÏÎÓÒÖÔÕÚÙÜÛÑÇ', 'aaaaaeeeeiiiiooooouuuuncaaaaaeeeeiiiiooooouuuunc') LIKE '%' || translate(lower($1::text), 'áàäâãéèëêíìïîóòöôõúùüûñçÁÀÄÂÃÉÈËÊÍÌÏÎÓÒÖÔÕÚÙÜÛÑÇ', 'aaaaaeeeeiiiiooooouuuuncaaaaaeeeeiiiiooooouuuunc') || '%') \
+    AND ($2::text IS NULL OR EXISTS (SELECT 1 FROM categories c WHERE c.id = p.category_id AND c.slug = $2::text AND c.visible = TRUE))";
 
-/// Sesiones publicas (visible = TRUE) con conteo de productos.
-pub async fn list_sessions(
+/// Categorias publicas (visible = TRUE) con conteo de productos publicados.
+pub async fn list_categories(
     axum::extract::State(state): axum::extract::State<AppState>,
-    headers: HeaderMap,
-) -> Result<axum::Json<Vec<SessionRow>>, StatusCode> {
-    let base = url_publica(&headers);
-    let rows = query_as::<_, SessionRow>("SELECT s.id, s.slug, s.name, s.description, s.sort_order, s.visible, s.background_image, COUNT(p.id) AS product_count, s.created_at, s.updated_at FROM catalog_sessions s LEFT JOIN products p ON p.session_id = s.id WHERE s.visible = TRUE GROUP BY s.id ORDER BY s.sort_order, s.name")
+) -> Result<axum::Json<Vec<CategoryRow>>, StatusCode> {
+    let rows = query_as::<_, CategoryRow>("SELECT c.id, c.slug, c.name, c.description, c.sort_order, c.visible, COUNT(p.id) FILTER (WHERE p.published = TRUE) AS product_count, c.created_at, c.updated_at FROM categories c LEFT JOIN products p ON p.category_id = c.id WHERE c.visible = TRUE GROUP BY c.id ORDER BY c.sort_order, c.name")
         .fetch_all(&state.db).await.map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
-    Ok(axum::Json(rows.into_iter().map(|fila| fila.con_url_de_fondo(&base)).collect()))
+    Ok(axum::Json(rows))
 }
 
-/// Todas las sesiones (para el panel, sin filtro de visible).
-pub async fn admin_sessions(
+/// Las 3 categorias publicas con los productos publicados mas recientes.
+pub async fn list_featured_categories(
+    axum::extract::State(state): axum::extract::State<AppState>,
+) -> Result<axum::Json<Vec<CategoryRow>>, StatusCode> {
+    let rows = query_as::<_, CategoryRow>("SELECT c.id, c.slug, c.name, c.description, c.sort_order, c.visible, COUNT(p.id) AS product_count, c.created_at, c.updated_at FROM categories c JOIN products p ON p.category_id = c.id AND p.published = TRUE WHERE c.visible = TRUE GROUP BY c.id ORDER BY MAX(p.created_at) DESC, c.sort_order, c.name LIMIT 3")
+        .fetch_all(&state.db).await.map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    Ok(axum::Json(rows))
+}
+
+/// Todas las categorias (para el panel, sin filtro de visible).
+pub async fn admin_categories(
     axum::extract::State(state): axum::extract::State<AppState>,
     headers: HeaderMap,
-) -> Result<axum::Json<Vec<SessionRow>>, StatusCode> {
+) -> Result<axum::Json<Vec<CategoryRow>>, StatusCode> {
     if !crate::models::is_admin(&state, &headers) { return Err(StatusCode::UNAUTHORIZED); }
-    let base = url_publica(&headers);
-    let rows = query_as::<_, SessionRow>("SELECT s.id, s.slug, s.name, s.description, s.sort_order, s.visible, s.background_image, COUNT(p.id) AS product_count, s.created_at, s.updated_at FROM catalog_sessions s LEFT JOIN products p ON p.session_id = s.id GROUP BY s.id ORDER BY s.sort_order, s.name")
+    let rows = query_as::<_, CategoryRow>("SELECT c.id, c.slug, c.name, c.description, c.sort_order, c.visible, COUNT(p.id) AS product_count, c.created_at, c.updated_at FROM categories c LEFT JOIN products p ON p.category_id = c.id GROUP BY c.id ORDER BY c.sort_order, c.name")
         .fetch_all(&state.db).await.map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
-    Ok(axum::Json(rows.into_iter().map(|fila| fila.con_url_de_fondo(&base)).collect()))
+    Ok(axum::Json(rows))
 }

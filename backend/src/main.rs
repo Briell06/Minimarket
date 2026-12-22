@@ -15,13 +15,12 @@ use tower::ServiceBuilder;
 use tower_http::{compression::CompressionLayer, cors::{Any, CorsLayer}, services::ServeDir, set_header::SetResponseHeaderLayer, trace::TraceLayer};
 
 use crate::auth::{login, logout};
-use crate::db::{admin_sessions, init_db, list_sessions};
+use crate::db::{admin_categories, init_db, list_categories, list_featured_categories};
 use crate::handlers::{
-    admin_orders, admin_products, borrar_fondo_sesion, create_order, create_product,
-    create_session, delete_image, delete_order, delete_product, delete_session, delete_variant,
-    generate_thumbs, get_product, health, list_premium, list_products, reorder_images,
-    reprocess_status, save_variant, set_product_session, start_reprocess, subir_fondo_sesion,
-    update_image, update_product, update_session, update_status, update_variant, upload_image,
+    admin_orders, admin_products, create_category, create_order, create_product,
+    delete_category, delete_image, delete_order, delete_product, generate_thumbs, get_product,
+    health, list_products, reorder_images, reprocess_status, set_product_category,
+    start_reprocess, update_category, update_image, update_product, update_status, upload_image,
 };
 use crate::models::{AppState, env_or};
 
@@ -71,22 +70,19 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .route("/api/auth/login", post(login))
         .route("/api/auth/logout", post(logout))
         .route("/api/products", get(list_products).layer(SetResponseHeaderLayer::overriding(header::CACHE_CONTROL, HeaderValue::from_static("public, max-age=60"))))
-        .route("/api/sessions", get(list_sessions).layer(SetResponseHeaderLayer::overriding(header::CACHE_CONTROL, HeaderValue::from_static("public, max-age=60"))))
-        .route("/api/premium", get(list_premium).layer(SetResponseHeaderLayer::overriding(header::CACHE_CONTROL, HeaderValue::from_static("public, max-age=60"))))
+        .route("/api/categories", get(list_categories).layer(SetResponseHeaderLayer::overriding(header::CACHE_CONTROL, HeaderValue::from_static("public, max-age=60"))))
+        .route("/api/categories/featured", get(list_featured_categories).layer(SetResponseHeaderLayer::overriding(header::CACHE_CONTROL, HeaderValue::from_static("public, max-age=60"))))
         .route("/api/products/{id}", get(get_product).layer(SetResponseHeaderLayer::overriding(header::CACHE_CONTROL, HeaderValue::from_static("public, max-age=60"))))
         .route("/api/orders", post(create_order))
         .route("/api/admin/products", get(admin_products).post(create_product))
         .route("/api/admin/products/{id}", put(update_product).delete(delete_product))
-        .route("/api/admin/products/{id}/session", patch(set_product_session))
-        .route("/api/admin/products/{id}/variants", post(save_variant))
-        .route("/api/admin/products/{id}/variants/{variant_id}", put(update_variant).delete(delete_variant))
+        .route("/api/admin/products/{id}/category", patch(set_product_category))
         .route("/api/admin/products/{id}/images", post(upload_image).patch(reorder_images))
         .route("/api/admin/products/{id}/images/{image_id}", delete(delete_image).patch(update_image))
         .route("/api/admin/images/generate-thumbs", post(generate_thumbs))
         .route("/api/admin/images/reprocess", get(reprocess_status).post(start_reprocess))
-        .route("/api/admin/sessions", get(admin_sessions).post(create_session))
-        .route("/api/admin/sessions/{id}", put(update_session).delete(delete_session))
-        .route("/api/admin/sessions/{id}/background", post(subir_fondo_sesion).delete(borrar_fondo_sesion))
+        .route("/api/admin/categories", get(admin_categories).post(create_category))
+        .route("/api/admin/categories/{id}", put(update_category).delete(delete_category))
         .route("/api/admin/orders", get(admin_orders))
         .route("/api/admin/orders/{id}", delete(delete_order))
         .route("/api/admin/orders/{id}/status", patch(update_status))

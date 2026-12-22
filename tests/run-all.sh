@@ -1,13 +1,12 @@
 #!/usr/bin/env bash
-# Ejecuta todas las suites contra el backend real, cada una con una base de datos limpia.
+# Ejecuta las suites contra el backend real, cada una con una base de datos limpia.
 #
-# Las pruebas comparten estado (crean productos, variantes y pedidos), asi que van en bases
-# separadas: si se ejecutaran todas sobre la misma, los totales de una suite contamination los
-# conteos de la siguiente. Por eso este script levanta y apaga el servidor cada vez.
+# Las pruebas crean productos, categorias, imagenes y pedidos, asi que cada suite necesita su
+# propia base para no contaminar los conteos de la siguiente. El script levanta y apaga el
+# servidor para cada una.
 #
 # Uso:  ./tests/run-all.sh
-# Requiere: cargo, python3 y el backend compilado. Las suites de contrato (.mjs) ademas necesitan
-# el cliente API del frontend (frontend/src/api.ts, ver tests/README.md); si no existe, se omiten.
+# Requiere: cargo, python3 y psql (cliente de PostgreSQL).
 set -u
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -42,20 +41,9 @@ BIN="$ROOT/backend/target/release/jenny-api"
 
 pass=0
 fail=0
-omit=0
-
-# Las suites .mjs son pruebas de contrato del cliente API del frontend (portadas de Jenny, donde
-# vivian en Frontend/src/api.ts). El frontend de Minimarket aun no tiene cliente propio: hasta
-# que exista, se omiten en vez de fallar. Ver TASKLIST-FRONTEND.md (tarea F4).
-API_CLIENT="${API_CLIENT:-$ROOT/frontend/src/api.ts}"
 
 run_suite() {
   local suite="$1"
-  if [ "$suite" != "api" ] && [ ! -f "$API_CLIENT" ]; then
-    printf '  %-16s OMITIDA (falta el cliente API del frontend: %s)\n' "$suite" "${API_CLIENT#"$ROOT"/}"
-    omit=$((omit + 1))
-    return
-  fi
   local db_name="minimarket_test_$(printf '%s' "$suite" | tr -c 'a-zA-Z0-9_' '_')"
   psql "$PG_ADMIN_URL" -v ON_ERROR_STOP=1 -q \
     -c "DROP DATABASE IF EXISTS ${db_name} WITH (FORCE);" \
@@ -69,14 +57,7 @@ run_suite() {
   sleep 2
 
   local out
-  if [ "$suite" = "api" ]; then
-    out="$(python3 "$ROOT/tests/audit-api.py" 2>&1)"
-  elif docker info > /dev/null 2>&1; then
-    out="$(docker run --rm --network host -v "$ROOT:/repo" -w /repo node:22-bookworm-slim \
-      node --experimental-strip-types "tests/$suite.mjs" 2>&1)"
-  else
-    out="$(node --experimental-strip-types "$ROOT/tests/$suite.mjs" 2>&1)"
-  fi
+  out="$(AUDIT_BASE="http://127.0.0.1:$PORT" python3 "$ROOT/tests/audit-api.py" 2>&1)"
 
   kill "$server" 2>/dev/null
   wait "$server" 2>/dev/null
@@ -96,11 +77,7 @@ run_suite() {
 
 echo "Suites (base de datos limpia para cada una):"
 run_suite api
-run_suite test-415
-run_suite test-gallery
-run_suite test-paginacion
-run_suite test-dinero
 
 echo
-echo "Sin fallos: $pass · Con fallos: $fail · Omitidas: $omit"
+echo "Sin fallos: $pass · Con fallos: $fail"
 exit $((fail > 0 ? 1 : 0))

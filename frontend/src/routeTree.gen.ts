@@ -11,8 +11,8 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as CarritoRouteImport } from './routes/carrito'
+import { Route as CategoriasRouteImport } from './routes/categorias'
 import { Route as ProductosRouteImport } from './routes/productos'
-import { Route as SesionesRouteImport } from './routes/sesiones'
 import { Route as ProductoIdRouteImport } from './routes/producto.$id'
 
 const IndexRoute = IndexRouteImport.update({
@@ -25,14 +25,14 @@ const CarritoRoute = CarritoRouteImport.update({
   path: '/carrito',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CategoriasRoute = CategoriasRouteImport.update({
+  id: '/categorias',
+  path: '/categorias',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProductosRoute = ProductosRouteImport.update({
   id: '/productos',
   path: '/productos',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SesionesRoute = SesionesRouteImport.update({
-  id: '/sesiones',
-  path: '/sesiones',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProductoIdRoute = ProductoIdRouteImport.update({
@@ -44,39 +44,44 @@ const ProductoIdRoute = ProductoIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/carrito': typeof CarritoRoute
+  '/categorias': typeof CategoriasRoute
   '/productos': typeof ProductosRoute
-  '/sesiones': typeof SesionesRoute
   '/producto/$id': typeof ProductoIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/carrito': typeof CarritoRoute
+  '/categorias': typeof CategoriasRoute
   '/productos': typeof ProductosRoute
-  '/sesiones': typeof SesionesRoute
   '/producto/$id': typeof ProductoIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/carrito': typeof CarritoRoute
+  '/categorias': typeof CategoriasRoute
   '/productos': typeof ProductosRoute
-  '/sesiones': typeof SesionesRoute
   '/producto/$id': typeof ProductoIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/carrito' | '/productos' | '/sesiones' | '/producto/$id'
+  fullPaths: '/' | '/carrito' | '/categorias' | '/productos' | '/producto/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/carrito' | '/productos' | '/sesiones' | '/producto/$id'
+  to: '/' | '/carrito' | '/categorias' | '/productos' | '/producto/$id'
   id:
-    '__root__' | '/' | '/carrito' | '/productos' | '/sesiones' | '/producto/$id'
+    | '__root__'
+    | '/'
+    | '/carrito'
+    | '/categorias'
+    | '/productos'
+    | '/producto/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   CarritoRoute: typeof CarritoRoute
+  CategoriasRoute: typeof CategoriasRoute
   ProductosRoute: typeof ProductosRoute
-  SesionesRoute: typeof SesionesRoute
   ProductoIdRoute: typeof ProductoIdRoute
 }
 
@@ -96,18 +101,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CarritoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/categorias': {
+      id: '/categorias'
+      path: '/categorias'
+      fullPath: '/categorias'
+      preLoaderRoute: typeof CategoriasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/productos': {
       id: '/productos'
       path: '/productos'
       fullPath: '/productos'
       preLoaderRoute: typeof ProductosRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/sesiones': {
-      id: '/sesiones'
-      path: '/sesiones'
-      fullPath: '/sesiones'
-      preLoaderRoute: typeof SesionesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/producto/$id': {
@@ -123,8 +128,8 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   CarritoRoute: CarritoRoute,
+  CategoriasRoute: CategoriasRoute,
   ProductosRoute: ProductosRoute,
-  SesionesRoute: SesionesRoute,
   ProductoIdRoute: ProductoIdRoute,
 }
 export const routeTree = rootRouteImport

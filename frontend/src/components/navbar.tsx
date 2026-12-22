@@ -1,22 +1,14 @@
-import { useForm } from "@tanstack/react-form";
-import { Link, useNavigate } from "@tanstack/react-router";
-import { MenuIcon, SearchIcon, ShoppingBasketIcon } from "lucide-react";
-import type { MouseEventHandler } from "react";
+import { Link } from "@tanstack/react-router";
+import { MenuIcon, ShoppingBasketIcon } from "lucide-react";
 import { useState } from "react";
-import { z } from "zod";
 import HeaderUser from "#/integrations/clerk/header-user";
 import { useCartItemCount } from "#/lib/cart-store";
-import { emptyProductSearch } from "#/lib/product-search";
-import { cn } from "#/lib/utils";
+import { navigationItems } from "#/lib/navigation";
+import { Brand } from "./brand";
+import { NavbarSearchForm } from "./navbar-search-form";
+import { NavigationLink } from "./navigation-link";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
-import { Field, FieldError, FieldGroup, FieldLabel } from "./ui/field";
-import {
-	InputGroup,
-	InputGroupAddon,
-	InputGroupButton,
-	InputGroupInput,
-} from "./ui/input-group";
 import {
 	Sheet,
 	SheetContent,
@@ -26,185 +18,6 @@ import {
 	SheetTitle,
 	SheetTrigger,
 } from "./ui/sheet";
-
-const navigationItems = [
-	{ label: "Inicio", to: "/" },
-	{ label: "Productos", to: "/productos", search: emptyProductSearch },
-	{
-		label: "Ofertas",
-		to: "/productos",
-		search: { ...emptyProductSearch, ofertas: true },
-	},
-	{ label: "Colecciones", to: "/sesiones" },
-] as const;
-
-const searchFormSchema = z.object({
-	search: z
-		.string()
-		.trim()
-		.min(1, { error: "Escribe qué producto quieres buscar." })
-		.max(80, { error: "La búsqueda no puede superar los 80 caracteres." }),
-});
-
-type NavigationItem = (typeof navigationItems)[number];
-
-interface NavigationLinkProps {
-	item: NavigationItem;
-	className: string;
-	activeClassName: string;
-	onClick?: MouseEventHandler<HTMLAnchorElement>;
-}
-
-interface SearchFormProps {
-	id: string;
-	className?: string;
-	onSubmitted?: () => void;
-}
-
-function Brand() {
-	return (
-		<Link
-			to="/"
-			aria-label="Boommarket, ir al inicio"
-			className="inline-flex min-h-11 shrink-0 items-baseline rounded-sm text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground focus-visible:ring-offset-4 focus-visible:ring-offset-primary"
-		>
-			<span className="font-display text-[1.7rem] font-bold leading-none tracking-[-0.06em]">
-				Boom
-			</span>
-			<span className="-ml-0.5 text-[1.05rem] font-extrabold leading-none tracking-[-0.055em]">
-				market
-			</span>
-		</Link>
-	);
-}
-
-function NavigationLink({
-	item,
-	className,
-	activeClassName,
-	onClick,
-}: NavigationLinkProps) {
-	const activeProps = { className: activeClassName };
-
-	if (item.to === "/productos") {
-		return (
-			<Link
-				to="/productos"
-				search={item.search}
-				activeOptions={{ includeSearch: true, explicitUndefined: true }}
-				activeProps={activeProps}
-				className={className}
-				onClick={onClick}
-			>
-				{item.label}
-			</Link>
-		);
-	}
-
-	return (
-		<Link
-			to={item.to}
-			activeOptions={{ exact: item.to === "/" }}
-			activeProps={activeProps}
-			className={className}
-			onClick={onClick}
-		>
-			{item.label}
-		</Link>
-	);
-}
-
-function SearchForm({ id, className, onSubmitted }: SearchFormProps) {
-	const navigate = useNavigate();
-	const form = useForm({
-		defaultValues: { search: "" },
-		validators: { onSubmit: searchFormSchema },
-		onSubmit: async ({ value }) => {
-			const { search } = searchFormSchema.parse(value);
-
-			onSubmitted?.();
-			await navigate({
-				to: "/productos",
-				search: { ...emptyProductSearch, search },
-			});
-		},
-	});
-
-	return (
-		<search className={cn("block w-full", className)}>
-			<form
-				onSubmit={(event) => {
-					event.preventDefault();
-					event.stopPropagation();
-					void form.handleSubmit();
-				}}
-			>
-				<FieldGroup className="gap-0">
-					<form.Field name="search">
-						{(field) => {
-							const errorId = `${id}-error`;
-							const errors = field.state.meta.errors.map((error) => ({
-								message: typeof error === "string" ? error : error?.message,
-							}));
-							const isInvalid = errors.some((error) => Boolean(error.message));
-
-							return (
-								<Field
-									data-invalid={isInvalid || undefined}
-									className="relative"
-								>
-									<FieldLabel htmlFor={id} className="sr-only">
-										Buscar productos
-									</FieldLabel>
-									<InputGroup className="h-14 xl:h-12">
-										<InputGroupInput
-											id={id}
-											name={field.name}
-											type="search"
-											value={field.state.value}
-											placeholder="¿Qué estás buscando?"
-											autoComplete="off"
-											enterKeyHint="search"
-											aria-invalid={isInvalid}
-											aria-describedby={isInvalid ? errorId : undefined}
-											onBlur={field.handleBlur}
-											onChange={(event) =>
-												field.handleChange(event.target.value)
-											}
-										/>
-										<InputGroupAddon align="inline-end">
-											<form.Subscribe selector={(state) => state.isSubmitting}>
-												{(isSubmitting) => (
-													<InputGroupButton
-														type="submit"
-														size="icon-sm"
-														className="size-11 xl:size-9"
-														aria-label="Buscar productos"
-														disabled={isSubmitting}
-													>
-														<SearchIcon
-															data-icon="inline-start"
-															aria-hidden="true"
-														/>
-													</InputGroupButton>
-												)}
-											</form.Subscribe>
-										</InputGroupAddon>
-									</InputGroup>
-									<FieldError
-										id={errorId}
-										errors={errors}
-										className="pointer-events-none absolute inset-x-0 top-full z-10 mt-2 shadow-lg"
-									/>
-								</Field>
-							);
-						}}
-					</form.Field>
-				</FieldGroup>
-			</form>
-		</search>
-	);
-}
 
 export function Navbar() {
 	const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -237,7 +50,7 @@ export function Navbar() {
 							</SheetDescription>
 						</SheetHeader>
 						<div className="flex flex-1 flex-col gap-8 overflow-y-auto p-6">
-							<SearchForm
+							<NavbarSearchForm
 								id="mobile-product-search"
 								onSubmitted={() => setMobileMenuOpen(false)}
 							/>
@@ -284,7 +97,7 @@ export function Navbar() {
 					<output aria-atomic="true" className="sr-only">
 						{cartLabel}
 					</output>
-					<SearchForm
+					<NavbarSearchForm
 						id="desktop-product-search"
 						className="hidden xl:block xl:w-60 2xl:w-72"
 					/>

@@ -2,12 +2,11 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { api } from "./api";
 import {
+	categoryInputSchema,
 	createOrderInputSchema,
 	orderStatusSchema,
 	productFiltersSchema,
 	productInputSchema,
-	sessionInputSchema,
-	variantInputSchema,
 } from "./api-types";
 
 const idSchema = z.string().min(1);
@@ -25,12 +24,12 @@ export const getProduct = createServerFn({ method: "GET" })
 	.validator(z.object({ id: idSchema }))
 	.handler(({ data }) => api.product(data.id));
 
-export const getSessions = createServerFn({ method: "GET" }).handler(() =>
-	api.sessions(),
+export const getCategories = createServerFn({ method: "GET" }).handler(() =>
+	api.categories(),
 );
 
-export const getPremiumProducts = createServerFn({ method: "GET" }).handler(
-	() => api.premium(),
+export const getFeaturedCategories = createServerFn({ method: "GET" }).handler(
+	() => api.featuredCategories(),
 );
 
 export const createOrder = createServerFn({ method: "POST" })
@@ -63,49 +62,16 @@ export const deleteProduct = createServerFn({ method: "POST" })
 	.validator(z.object({ token: tokenSchema, id: idSchema }))
 	.handler(({ data }) => api.deleteProduct(data.token, data.id));
 
-export const setProductSession = createServerFn({ method: "POST" })
+export const setProductCategory = createServerFn({ method: "POST" })
 	.validator(
 		z.object({
 			token: tokenSchema,
 			id: idSchema,
-			sessionId: idSchema.nullable(),
+			categoryId: idSchema.nullable(),
 		}),
 	)
 	.handler(({ data }) =>
-		api.setProductSession(data.token, data.id, data.sessionId),
-	);
-
-export const createVariant = createServerFn({ method: "POST" })
-	.validator(
-		z.object({
-			token: tokenSchema,
-			productId: idSchema,
-			input: variantInputSchema,
-		}),
-	)
-	.handler(({ data }) =>
-		api.saveVariant(data.token, data.productId, data.input),
-	);
-
-export const updateVariant = createServerFn({ method: "POST" })
-	.validator(
-		z.object({
-			token: tokenSchema,
-			productId: idSchema,
-			variantId: idSchema,
-			input: variantInputSchema,
-		}),
-	)
-	.handler(({ data }) =>
-		api.updateVariant(data.token, data.productId, data.variantId, data.input),
-	);
-
-export const deleteVariant = createServerFn({ method: "POST" })
-	.validator(
-		z.object({ token: tokenSchema, productId: idSchema, variantId: idSchema }),
-	)
-	.handler(({ data }) =>
-		api.deleteVariant(data.token, data.productId, data.variantId),
+		api.setProductCategory(data.token, data.id, data.categoryId),
 	);
 
 function validateFormData(data: FormData) {
@@ -177,35 +143,23 @@ export const startImageReprocess = createServerFn({ method: "POST" })
 	.validator(z.object({ token: tokenSchema }))
 	.handler(({ data }) => api.startReprocess(data.token));
 
-export const getAdminSessions = createServerFn({ method: "GET" })
+export const getAdminCategories = createServerFn({ method: "GET" })
 	.validator(z.object({ token: tokenSchema }))
-	.handler(({ data }) => api.adminSessions(data.token));
+	.handler(({ data }) => api.adminCategories(data.token));
 
-export const createSession = createServerFn({ method: "POST" })
-	.validator(z.object({ token: tokenSchema, input: sessionInputSchema }))
-	.handler(({ data }) => api.createSession(data.token, data.input));
+export const createCategory = createServerFn({ method: "POST" })
+	.validator(z.object({ token: tokenSchema, input: categoryInputSchema }))
+	.handler(({ data }) => api.createCategory(data.token, data.input));
 
-export const updateSession = createServerFn({ method: "POST" })
+export const updateCategory = createServerFn({ method: "POST" })
 	.validator(
-		z.object({ token: tokenSchema, id: idSchema, input: sessionInputSchema }),
+		z.object({ token: tokenSchema, id: idSchema, input: categoryInputSchema }),
 	)
-	.handler(({ data }) => api.updateSession(data.token, data.id, data.input));
+	.handler(({ data }) => api.updateCategory(data.token, data.id, data.input));
 
-export const deleteSession = createServerFn({ method: "POST" })
+export const deleteCategory = createServerFn({ method: "POST" })
 	.validator(z.object({ token: tokenSchema, id: idSchema }))
-	.handler(({ data }) => api.deleteSession(data.token, data.id));
-
-export const uploadSessionBackground = createServerFn({ method: "POST" })
-	.validator(validateFormData)
-	.handler(({ data }) => {
-		const token = takeFormString(data, "token");
-		const sessionId = takeFormString(data, "sessionId");
-		return api.uploadSessionBackground(token, sessionId, data);
-	});
-
-export const deleteSessionBackground = createServerFn({ method: "POST" })
-	.validator(z.object({ token: tokenSchema, id: idSchema }))
-	.handler(({ data }) => api.deleteSessionBackground(data.token, data.id));
+	.handler(({ data }) => api.deleteCategory(data.token, data.id));
 
 export const getAdminOrders = createServerFn({ method: "GET" })
 	.validator(z.object({ token: tokenSchema }))

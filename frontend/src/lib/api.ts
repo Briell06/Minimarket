@@ -2,27 +2,23 @@ import { createServerOnlyFn } from "@tanstack/react-start";
 import type { z } from "zod";
 import { productsPath } from "./api-filters";
 import type {
+	CategoryInput,
 	CreateOrderInput,
 	OrderStatus,
 	ProductFilters,
 	ProductInput,
-	SessionInput,
-	VariantInput,
 } from "./api-types";
 import {
-	catalogSessionSchema,
+	categorySchema,
+	createCategoryResponseSchema,
 	createProductResponseSchema,
-	createSessionResponseSchema,
-	createVariantResponseSchema,
 	generateThumbsResponseSchema,
 	healthResponseSchema,
 	loginResponseSchema,
 	orderSchema,
-	premiumResponseSchema,
 	productListResponseSchema,
 	productSchema,
 	reprocessStatusSchema,
-	sessionBackgroundResponseSchema,
 	uploadImageResponseSchema,
 } from "./api-types";
 
@@ -166,8 +162,9 @@ export function createApiClient(baseUrl = getApiBaseUrl()) {
 			request(productsPath(filters), productListResponseSchema),
 		product: (id: string) =>
 			request(`/products/${encodeURIComponent(id)}`, productSchema),
-		sessions: () => request("/sessions", catalogSessionSchema.array()),
-		premium: () => request("/premium", premiumResponseSchema),
+		categories: () => request("/categories", categorySchema.array()),
+		featuredCategories: () =>
+			request("/categories/featured", categorySchema.array()),
 		order: (input: CreateOrderInput) =>
 			request("/orders", orderSchema, { method: "POST", body: input }),
 
@@ -198,34 +195,16 @@ export function createApiClient(baseUrl = getApiBaseUrl()) {
 				method: "DELETE",
 				token,
 			}),
-		setProductSession: (token: string, id: string, sessionId: string | null) =>
-			requestVoid(`/admin/products/${encodeURIComponent(id)}/session`, {
+		setProductCategory: (
+			token: string,
+			id: string,
+			categoryId: string | null,
+		) =>
+			requestVoid(`/admin/products/${encodeURIComponent(id)}/category`, {
 				method: "PATCH",
 				token,
-				body: { sessionId },
+				body: { categoryId },
 			}),
-
-		saveVariant: (token: string, productId: string, input: VariantInput) =>
-			request(
-				`/admin/products/${encodeURIComponent(productId)}/variants`,
-				createVariantResponseSchema,
-				{ method: "POST", token, body: input },
-			),
-		updateVariant: (
-			token: string,
-			productId: string,
-			variantId: string,
-			input: VariantInput,
-		) =>
-			requestVoid(
-				`/admin/products/${encodeURIComponent(productId)}/variants/${encodeURIComponent(variantId)}`,
-				{ method: "PUT", token, body: input },
-			),
-		deleteVariant: (token: string, productId: string, variantId: string) =>
-			requestVoid(
-				`/admin/products/${encodeURIComponent(productId)}/variants/${encodeURIComponent(variantId)}`,
-				{ method: "DELETE", token },
-			),
 
 		uploadImage: (token: string, productId: string, form: FormData) =>
 			request(
@@ -269,33 +248,22 @@ export function createApiClient(baseUrl = getApiBaseUrl()) {
 				body: {},
 			}),
 
-		adminSessions: (token: string) =>
-			request("/admin/sessions", catalogSessionSchema.array(), { token }),
-		createSession: (token: string, input: SessionInput) =>
-			request("/admin/sessions", createSessionResponseSchema, {
+		adminCategories: (token: string) =>
+			request("/admin/categories", categorySchema.array(), { token }),
+		createCategory: (token: string, input: CategoryInput) =>
+			request("/admin/categories", createCategoryResponseSchema, {
 				method: "POST",
 				token,
 				body: input,
 			}),
-		updateSession: (token: string, id: string, input: SessionInput) =>
-			requestVoid(`/admin/sessions/${encodeURIComponent(id)}`, {
+		updateCategory: (token: string, id: string, input: CategoryInput) =>
+			requestVoid(`/admin/categories/${encodeURIComponent(id)}`, {
 				method: "PUT",
 				token,
 				body: input,
 			}),
-		deleteSession: (token: string, id: string) =>
-			requestVoid(`/admin/sessions/${encodeURIComponent(id)}`, {
-				method: "DELETE",
-				token,
-			}),
-		uploadSessionBackground: (token: string, id: string, form: FormData) =>
-			request(
-				`/admin/sessions/${encodeURIComponent(id)}/background`,
-				sessionBackgroundResponseSchema,
-				{ method: "POST", token, body: form },
-			),
-		deleteSessionBackground: (token: string, id: string) =>
-			requestVoid(`/admin/sessions/${encodeURIComponent(id)}/background`, {
+		deleteCategory: (token: string, id: string) =>
+			requestVoid(`/admin/categories/${encodeURIComponent(id)}`, {
 				method: "DELETE",
 				token,
 			}),
