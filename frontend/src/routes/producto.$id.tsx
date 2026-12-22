@@ -6,6 +6,7 @@ import { ProductPending } from "#/components/product-pending";
 import {
 	API_CACHE_TIME_MS,
 	productQueryOptions,
+	seedProductFromListCache,
 	useSuspenseProduct,
 } from "#/lib/queries";
 import { productNotFoundHead, productPageHead } from "#/lib/seo";
@@ -22,6 +23,7 @@ function isNotFoundError(error: unknown) {
 export const Route = createFileRoute("/producto/$id")({
 	loader: async ({ context: { queryClient }, params: { id } }) => {
 		try {
+			seedProductFromListCache(queryClient, id);
 			const product = await queryClient.query({
 				...productQueryOptions(id),
 				staleTime: API_CACHE_TIME_MS,

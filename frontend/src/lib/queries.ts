@@ -1,6 +1,8 @@
 import {
+	type InfiniteData,
 	infiniteQueryOptions,
 	keepPreviousData,
+	type QueryClient,
 	queryOptions,
 	useInfiniteQuery,
 	useMutation,
@@ -15,8 +17,10 @@ import type {
 	CategoryInput,
 	CreateOrderInput,
 	OrderStatus,
+	Product,
 	ProductFilters,
 	ProductInput,
+	ProductListResponse,
 } from "./api-types";
 import {
 	createCategory,
@@ -124,6 +128,37 @@ export function productQueryOptions(
 		queryFn: ({ signal }) => fetchProduct({ data: { id }, signal }),
 		...cacheOptions,
 	});
+}
+
+/**
+ * Reutiliza el producto ya cargado en cualquier página del listado infinito
+ * para que la ficha no vuelva a pedirlo a la API al navegar desde `/productos`.
+ */
+export function seedProductFromListCache(queryClient: QueryClient, id: string) {
+	const productKey = apiQueryKeys.catalog.product(id);
+	if (queryClient.getQueryData<Product>(productKey)) {
+		return;
+	}
+
+	const listQueries = queryClient.getQueryCache().findAll({
+		queryKey: [...catalogKey, "products"],
+	});
+	for (const query of listQueries) {
+		const data = query.state.data as
+			| InfiniteData<ProductListResponse>
+			| undefined;
+		const product = data?.pages
+			.flatMap((page) => page.items)
+			.find((item) => item.id === id);
+		if (!product) {
+			continue;
+		}
+
+		queryClient.setQueryData(productKey, product, {
+			updatedAt: query.state.dataUpdatedAt,
+		});
+		return;
+	}
 }
 
 export function categoriesQueryOptions(
