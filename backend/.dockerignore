@@ -1,0 +1,17 @@
+# Build context is ./backend (see render.yaml and Dockerfile).
+target/
+uploads/
+.git/
+.gitignore
+.env
+.env.*
+*.db
+*.db-shm
+*.db-wal
+*.log
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
