@@ -53,10 +53,10 @@ export function ProductGallery({
 									aria-pressed={isSelected}
 									onClick={() => onSelectImage(image.id)}
 									className={cn(
-										"relative aspect-4/5 w-16 shrink-0 overflow-hidden rounded-lg border bg-muted transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:w-full",
+										"relative aspect-4/5 w-16 shrink-0 overflow-hidden rounded-xl border-2 bg-muted transition-[border-color,opacity] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:w-full",
 										isSelected
-											? "border-primary ring-2 ring-primary/20"
-											: "border-border/70 hover:border-primary/50",
+											? "border-accent opacity-100"
+											: "border-transparent opacity-75 hover:border-border hover:opacity-100",
 									)}
 								>
 									<img
@@ -76,12 +76,8 @@ export function ProductGallery({
 					</div>
 				)}
 
-				<div
-					className={cn(
-						"relative order-1 overflow-hidden rounded-3xl border border-border/70 bg-card sm:order-2",
-					)}
-				>
-					<div className="aspect-4/5 w-full bg-muted">
+				<div className="relative order-1 overflow-hidden rounded-3xl border border-primary/20 bg-primary p-2.5 shadow-[0_24px_60px_-36px_rgba(55,61,32,0.6)] sm:order-2 sm:p-3">
+					<div className="relative aspect-4/5 w-full overflow-hidden rounded-2xl bg-muted">
 						{selectedImage ? (
 							<img
 								src={selectedImage.thumbUrl ?? selectedImage.url}
@@ -101,33 +97,33 @@ export function ProductGallery({
 								</span>
 							</div>
 						)}
-					</div>
 
-					{images.length > 1 && (
-						<div className="absolute inset-x-0 bottom-4 flex items-center justify-between px-4">
-							<Button
-								type="button"
-								variant="secondary"
-								size="icon-xl"
-								aria-label="Imagen anterior"
-								onClick={() => showImageAt(selectedIndex - 1)}
-							>
-								<ChevronLeftIcon aria-hidden="true" />
-							</Button>
-							<span className="rounded-full bg-background/90 px-3 py-1 text-xs font-semibold text-foreground shadow-sm">
-								{selectedIndex + 1} / {images.length}
-							</span>
-							<Button
-								type="button"
-								variant="secondary"
-								size="icon-xl"
-								aria-label="Imagen siguiente"
-								onClick={() => showImageAt(selectedIndex + 1)}
-							>
-								<ChevronRightIcon aria-hidden="true" />
-							</Button>
-						</div>
-					)}
+						{images.length > 1 && (
+							<div className="absolute inset-x-0 bottom-4 flex items-center justify-between px-4">
+								<Button
+									type="button"
+									variant="secondary"
+									size="icon-xl"
+									aria-label="Imagen anterior"
+									onClick={() => showImageAt(selectedIndex - 1)}
+								>
+									<ChevronLeftIcon aria-hidden="true" />
+								</Button>
+								<span className="rounded-full bg-background/90 px-3 py-1 text-xs font-semibold text-foreground shadow-sm">
+									{selectedIndex + 1} / {images.length}
+								</span>
+								<Button
+									type="button"
+									variant="secondary"
+									size="icon-xl"
+									aria-label="Imagen siguiente"
+									onClick={() => showImageAt(selectedIndex + 1)}
+								>
+									<ChevronRightIcon aria-hidden="true" />
+								</Button>
+							</div>
+						)}
+					</div>
 				</div>
 			</div>
 		</div>

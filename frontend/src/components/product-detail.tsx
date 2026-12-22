@@ -10,14 +10,13 @@ import type { Product } from "#/lib/api-types";
 import { MAX_CART_ITEM_QUANTITY, useCartStore } from "#/lib/cart-store";
 import { formatPrice } from "#/lib/format";
 import { emptyProductSearch } from "#/lib/product-search";
+import { cn } from "#/lib/utils";
 import { runViewTransition } from "#/lib/view-transitions";
 import { Breadcrumbs } from "./breadcrumbs";
 import { ProductGallery } from "./product-gallery";
 import { QuantityStepper } from "./quantity-stepper";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
-import { Card, CardContent } from "./ui/card";
-import { Separator } from "./ui/separator";
 
 export interface ProductDetailProps {
 	product: Product;
@@ -62,9 +61,9 @@ export function ProductDetail({ product }: ProductDetailProps) {
 	}
 
 	return (
-		<article className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
+		<article className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8 lg:py-14">
 			<Breadcrumbs
-				className="mb-6"
+				className="mb-5 sm:mb-7"
 				items={[
 					{ label: "Inicio", to: "/" },
 					{
@@ -76,7 +75,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
 				]}
 			/>
 
-			<div className="grid gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] xl:gap-16">
+			<div className="grid gap-8 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] lg:items-start lg:gap-12 xl:gap-16">
 				<ProductGallery
 					product={product}
 					images={images}
@@ -85,127 +84,135 @@ export function ProductDetail({ product }: ProductDetailProps) {
 				/>
 
 				<div className="flex flex-col gap-6 lg:sticky lg:top-28 lg:self-start">
-					{hasDiscount && (
-						<div className="flex flex-wrap items-center gap-2">
+					<div className="flex flex-col gap-4">
+						{hasDiscount && (
 							<Badge
-								className="bg-discount text-foreground hover:bg-discount"
 								style={{ viewTransitionName: `discount-badge-${product.id}` }}
+								className="w-fit border border-primary/10 bg-discount px-3 py-1 text-xs font-bold text-foreground hover:bg-discount"
 							>
 								Oferta
 							</Badge>
-						</div>
-					)}
+						)}
 
-					<div className="flex flex-col gap-4">
 						<h1
 							style={{ viewTransitionName: `name-${product.id}` }}
-							className="text-balance font-display text-4xl leading-[1.02] font-bold tracking-[-0.03em] text-foreground sm:text-5xl"
+							className="text-balance font-display text-4xl leading-[0.98] font-bold tracking-[-0.035em] text-foreground sm:text-5xl xl:text-[3.5rem]"
 						>
 							{product.name}
 						</h1>
-						<p className="text-pretty text-base leading-7 text-muted-foreground">
+						<p className="max-w-prose text-pretty text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8">
 							{product.description || "Un producto seleccionado para ti."}
 						</p>
 					</div>
 
-					<div className="flex flex-wrap items-end gap-3">
-						<span
-							style={{ viewTransitionName: `price-${product.id}` }}
-							className="font-display text-3xl leading-none font-bold text-foreground"
-						>
-							{formatPrice(displayPrice)}
-						</span>
+					<div
+						className={cn(
+							"rounded-2xl border border-border/70 px-5 py-4",
+							hasDiscount ? "bg-discount/45" : "bg-card/75",
+						)}
+					>
+						<div className="flex flex-wrap items-end gap-x-3 gap-y-2">
+							<span
+								style={{ viewTransitionName: `price-${product.id}` }}
+								className="font-display text-4xl leading-none font-bold tracking-[-0.02em] text-foreground sm:text-5xl"
+							>
+								{formatPrice(displayPrice)}
+							</span>
+							{hasDiscount && originalPrice !== undefined && (
+								<>
+									<span
+										style={{
+											viewTransitionName: `original-price-${product.id}`,
+										}}
+										className="pb-0.5 text-lg text-muted-foreground line-through"
+									>
+										{formatPrice(originalPrice)}
+									</span>
+									<Badge className="mb-1 bg-primary text-primary-foreground hover:bg-primary">
+										-{discountPercent}%
+									</Badge>
+								</>
+							)}
+						</div>
 						{hasDiscount && originalPrice !== undefined && (
-							<>
-								<span
-									style={{ viewTransitionName: `original-price-${product.id}` }}
-									className="pb-0.5 text-lg text-muted-foreground line-through"
-								>
-									{formatPrice(originalPrice)}
-								</span>
-								<Badge className="mb-1 bg-discount text-foreground hover:bg-discount">
-									-{discountPercent}%
-								</Badge>
-							</>
+							<p className="mt-2 text-sm font-semibold text-success">
+								Ahorras {formatPrice(originalPrice - displayPrice)}
+							</p>
 						)}
 					</div>
 
-					<Separator />
+					<div className="rounded-3xl border border-primary/15 bg-card p-4 sm:p-5">
+						<div className="grid gap-4 sm:grid-cols-[11rem_minmax(0,1fr)] sm:items-end">
+							<QuantityStepper
+								style={{ viewTransitionName: `quantity-${product.id}` }}
+								value={quantity}
+								min={1}
+								max={MAX_CART_ITEM_QUANTITY}
+								legend="Cantidad"
+								onChange={handleQuantityChange}
+							/>
 
-					<div className="grid gap-3 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-end">
-						<QuantityStepper
-							style={{ viewTransitionName: `quantity-${product.id}` }}
-							value={quantity}
-							min={1}
-							max={MAX_CART_ITEM_QUANTITY}
-							legend="Cantidad"
-							onChange={handleQuantityChange}
-						/>
+							<Button
+								type="button"
+								variant="accent"
+								size="xl"
+								style={{
+									viewTransitionName: `add-to-cart-${product.id}`,
+								}}
+								className="min-h-12 w-full text-base font-semibold shadow-[0_14px_26px_-18px_rgba(156,87,30,0.9)]"
+								onClick={handleAddToCart}
+							>
+								{added ? (
+									<>
+										<CheckIcon data-icon="inline-start" aria-hidden="true" />
+										Añadido al carrito
+									</>
+								) : (
+									<>
+										<ShoppingBagIcon
+											data-icon="inline-start"
+											aria-hidden="true"
+										/>
+										Añadir al carrito
+									</>
+								)}
+							</Button>
+						</div>
 
-						<Button
-							type="button"
-							variant="accent"
-							size="xl"
-							style={{
-								viewTransitionName: `add-to-cart-${product.id}`,
-							}}
-							className="font-semibold"
-							onClick={handleAddToCart}
-						>
-							{added ? (
-								<>
-									<CheckIcon data-icon="inline-start" aria-hidden="true" />
-									Añadido al carrito
-								</>
-							) : (
-								<>
-									<ShoppingBagIcon
-										data-icon="inline-start"
-										aria-hidden="true"
-									/>
-									Añadir al carrito
-								</>
-							)}
-						</Button>
-					</div>
-
-					{added && (
 						<p
 							aria-live="polite"
-							className="text-sm font-semibold text-success"
+							className="min-h-5 pt-2 text-sm font-semibold text-success"
 						>
-							Producto añadido al carrito.
+							{added ? "Producto añadido al carrito." : null}
 						</p>
-					)}
+					</div>
 
-					<Card className="gap-0 rounded-2xl border-border/70 bg-card/70 p-4">
-						<CardContent className="grid gap-4 p-0 sm:grid-cols-2">
-							<div className="flex items-start gap-3">
-								<span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-success/15 text-success">
-									<MessageCircleIcon className="size-4" aria-hidden="true" />
+					<div className="grid gap-4 border-t border-border/60 pt-5 sm:grid-cols-2">
+						<div className="flex items-start gap-3">
+							<span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-success/15 text-success">
+								<MessageCircleIcon className="size-4" aria-hidden="true" />
+							</span>
+							<p className="text-sm leading-6 text-muted-foreground">
+								<span className="font-semibold text-foreground">
+									Compra por WhatsApp
 								</span>
-								<p className="text-sm leading-6 text-muted-foreground">
-									<span className="font-semibold text-foreground">
-										Compra por WhatsApp
-									</span>
-									<br />
-									Confirmamos disponibilidad y entrega al instante.
-								</p>
-							</div>
-							<div className="flex items-start gap-3">
-								<span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-warning/25 text-foreground">
-									<ShieldCheckIcon className="size-4" aria-hidden="true" />
+								<br />
+								Confirmamos disponibilidad y entrega al instante.
+							</p>
+						</div>
+						<div className="flex items-start gap-3">
+							<span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-warning/30 text-foreground">
+								<ShieldCheckIcon className="size-4" aria-hidden="true" />
+							</span>
+							<p className="text-sm leading-6 text-muted-foreground">
+								<span className="font-semibold text-foreground">
+									Selección cuidada
 								</span>
-								<p className="text-sm leading-6 text-muted-foreground">
-									<span className="font-semibold text-foreground">
-										Selección cuidada
-									</span>
-									<br />
-									Productos revisados antes de llegar a tus manos.
-								</p>
-							</div>
-						</CardContent>
-					</Card>
+								<br />
+								Productos revisados antes de llegar a tus manos.
+							</p>
+						</div>
+					</div>
 				</div>
 			</div>
 		</article>
