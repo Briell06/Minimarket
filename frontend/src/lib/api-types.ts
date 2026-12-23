@@ -45,6 +45,12 @@ export const categorySchema = z.object({
 	updatedAt: z.string(),
 });
 
+export const exchangeRateSchema = z.object({
+	/** CUP por 1 USD que fija el admin; `null` = la tienda muestra solo USD. */
+	usdToCup: z.number().positive().nullable(),
+	updatedAt: z.string(),
+});
+
 export const healthResponseSchema = z.object({
 	status: z.string(),
 	database: z.string(),
@@ -129,6 +135,7 @@ export type Product = z.infer<typeof productSchema>;
 export type ProductListResponse = z.infer<typeof productListResponseSchema>;
 export type Category = z.infer<typeof categorySchema>;
 export type HealthResponse = z.infer<typeof healthResponseSchema>;
+export type ExchangeRate = z.infer<typeof exchangeRateSchema>;
 export type OrderItem = z.infer<typeof orderItemSchema>;
 export type OrderStatus = z.infer<typeof orderStatusSchema>;
 export type Order = z.infer<typeof orderSchema>;

@@ -72,6 +72,7 @@ A professional e-commerce mini-market selling groceries, food, household goods, 
 - `GET /api/products` — `search`, `category` (slug, visible only), `offers`, `page`, `page_size`
 - `GET /api/products/:id` — published product with images and `categoryId`
 - `GET /api/categories` — visible categories with published product counts
+- `GET /api/exchange-rate` — `{ usdToCup, updatedAt }`, USD→CUP rate set by the admin (`null` = show USD only)
 - `POST /api/orders` — customer details + `items: [{ productId, quantity }]`; prices resolved server-side and totals stored in cents
 - `POST /api/auth/login` — admin password login, IP rate limit (10 fails / 15 min)
 - `POST /api/auth/logout` — stateless no-op
@@ -84,6 +85,7 @@ A professional e-commerce mini-market selling groceries, food, household goods, 
 - `GET/POST /api/admin/images/generate-thumbs`, `GET/POST /api/admin/images/reprocess`
 - `GET/POST /api/admin/categories`, `PUT/DELETE /api/admin/categories/:id`
 - `GET /api/admin/orders`, `DELETE /api/admin/orders/:id`, `PATCH /api/admin/orders/:id/status`
+- `PUT /api/admin/exchange-rate` — `{ usdToCup: number | null }`
 
 **What is gone:** `/api/premium`, `/api/sessions`, all variant endpoints, session background endpoints, premium sheet fields, users persistence.
 

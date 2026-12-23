@@ -44,6 +44,7 @@ import {
 	loginAdmin,
 	logoutAdmin,
 	reorderProductImages,
+	setExchangeRate,
 	setProductCategory,
 	startImageReprocess,
 	updateCategory,
@@ -101,7 +102,8 @@ export function healthQueryOptions(
 	});
 }
 
-const EXCHANGE_RATE_CACHE_TIME_MS = 60 * 60 * 1000;
+// Corto: cuando el admin cambia la tasa, los clientes la ven en pocos minutos.
+const EXCHANGE_RATE_CACHE_TIME_MS = 5 * 60 * 1000;
 
 export function exchangeRateQueryOptions(
 	fetchExchangeRate: ServerFnCaller<typeof getExchangeRate> = getExchangeRate,
@@ -115,8 +117,8 @@ export function exchangeRateQueryOptions(
 }
 
 /**
- * Pesos cubanos por 1 USD, o `null` si no hay tasa disponible (en ese caso
- * los precios se muestran solo en USD).
+ * Pesos cubanos por 1 USD que fija el admin, o `null` si no hay tasa (en ese
+ * caso los precios se muestran solo en USD).
  */
 export function useUsdToCup(): number | null {
 	const fetchExchangeRate = useServerFn(getExchangeRate);
@@ -606,6 +608,23 @@ export function useDeleteOrder() {
 			remove({ data: { token, id } }),
 		onSuccess: () =>
 			queryClient.invalidateQueries({ queryKey: apiQueryKeys.admin.orders }),
+	});
+}
+
+export function useSetExchangeRate() {
+	const queryClient = useQueryClient();
+	const save = useServerFn(setExchangeRate);
+	return useMutation({
+		mutationFn: ({
+			token,
+			usdToCup,
+		}: {
+			token: string;
+			usdToCup: number | null;
+		}) => save({ data: { token, usdToCup } }),
+		onSuccess: (rate) => {
+			queryClient.setQueryData(apiQueryKeys.exchangeRate, rate);
+		},
 	});
 }
 

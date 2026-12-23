@@ -22,7 +22,7 @@
 - [x] **D1 — Dominio**: categorías con una categoría por producto; sin variantes de talla/color ni premium.
 - [x] **D2 — Capa de datos**: consumir la API Rust; sin ORM ni acceso directo a PostgreSQL.
 - [x] **D2b — Clerk**: checkout sin cuenta. Clerk se mantiene como identidad opcional (header y precarga del nombre en el formulario de pedido); no se exige login para comprar por WhatsApp.
-- [x] **D3 — Moneda y locale**: precios guardados en USD; tienda y WhatsApp muestran CUP con la tasa de elTOQUE (`ELTOQUE_API_TOKEN`, respaldo `USD_CUP_FALLBACK_RATE`) y USD de referencia.
+- [x] **D3 — Moneda y locale**: precios guardados en USD; tienda y WhatsApp muestran CUP con la tasa que fija el admin en `/admin/tasa` (tabla `store_settings`) y USD de referencia; sin tasa, solo USD.
 - [ ] **D4 — Checkout**: confirmar pedido directo `POST /api/orders` + resumen por WhatsApp.
 
 ## F1 — Cliente API + estado (hecho en su mayor parte)

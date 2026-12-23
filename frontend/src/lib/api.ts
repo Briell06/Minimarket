@@ -12,6 +12,7 @@ import {
 	categorySchema,
 	createCategoryResponseSchema,
 	createProductResponseSchema,
+	exchangeRateSchema,
 	generateThumbsResponseSchema,
 	healthResponseSchema,
 	loginResponseSchema,
@@ -165,6 +166,13 @@ export function createApiClient(baseUrl = getApiBaseUrl()) {
 		categories: () => request("/categories", categorySchema.array()),
 		featuredCategories: () =>
 			request("/categories/featured", categorySchema.array()),
+		exchangeRate: () => request("/exchange-rate", exchangeRateSchema),
+		setExchangeRate: (token: string, usdToCup: number | null) =>
+			request("/admin/exchange-rate", exchangeRateSchema, {
+				method: "PUT",
+				token,
+				body: { usdToCup },
+			}),
 		order: (input: CreateOrderInput) =>
 			request("/orders", orderSchema, { method: "POST", body: input }),
 

@@ -12,7 +12,7 @@ use std::sync::Arc;
 use crate::db::{CATALOGO_WHERE, order_items, product_views};
 use crate::imagen::{miniatura_de, preparar_con_miniatura, reoptimizar};
 use crate::models::{
-    AppState, AltInput, CategoryInput, CreateOrder, ErrorBody, ProductCategoryInput, ProductInput,
+    AppState, AltInput, CategoryInput, CreateOrder, ErrorBody, ExchangeRateInput, ProductCategoryInput, ProductInput,
     ProductQuery, ProductRow, ReorderImages, StatusInput, bad, clave_miniatura, conflict,
     from_cents, is_admin, is_unique, multipart_error, now, reproceso_json, slug_unico, slugify,
     to_cents, validar_imagen, Reproceso,
@@ -68,6 +68,43 @@ pub async fn get_product(
     let Some(product) = product else { return Ok(StatusCode::NOT_FOUND.into_response()) };
     let base = format!("{}://{}", crate::models::env_or("PUBLIC_SCHEME", "http"), headers.get("host").and_then(|v| v.to_str().ok()).unwrap_or("localhost"));
     Ok(Json(crate::models::product_view(&state, product, &base).await.map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?).into_response())
+}
+
+// ---------------------------------------------------------------------------
+// Exchange rate (USD -> CUP), set by the admin
+// ---------------------------------------------------------------------------
+
+async fn exchange_rate_json(state: &AppState) -> Result<serde_json::Value, sqlx::Error> {
+    let row = query("SELECT usd_to_cup, updated_at FROM store_settings WHERE id = 1")
+        .fetch_optional(&state.db).await?;
+    Ok(match row {
+        Some(r) => json!({"usdToCup": r.get::<Option<f64>, _>("usd_to_cup"), "updatedAt": r.get::<String, _>("updated_at")}),
+        None => json!({"usdToCup": null, "updatedAt": now()}),
+    })
+}
+
+/// GET /api/exchange-rate — tasa pública que usa la tienda para mostrar CUP.
+pub async fn get_exchange_rate(State(state): State<AppState>) -> Result<Json<serde_json::Value>, StatusCode> {
+    exchange_rate_json(&state).await.map(Json).map_err(|e| { tracing::error!(error = %e, "no se pudo leer la tasa"); StatusCode::INTERNAL_SERVER_ERROR })
+}
+
+/// PUT /api/admin/exchange-rate — el admin fija (o quita con `null`) la tasa.
+pub async fn set_exchange_rate(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(req): Json<ExchangeRateInput>,
+) -> Result<impl IntoResponse, (StatusCode, Json<ErrorBody>)> {
+    if !is_admin(&state, &headers) { return Ok(StatusCode::UNAUTHORIZED.into_response()) }
+    if let Some(rate) = req.usd_to_cup {
+        if !rate.is_finite() || rate <= 0.0 || rate > 1_000_000.0 {
+            return Err(bad("La tasa debe ser un número mayor que 0."));
+        }
+    }
+    query("INSERT INTO store_settings (id, usd_to_cup, updated_at) VALUES (1, $1, $2) ON CONFLICT (id) DO UPDATE SET usd_to_cup = EXCLUDED.usd_to_cup, updated_at = EXCLUDED.updated_at")
+        .bind(req.usd_to_cup).bind(now())
+        .execute(&state.db).await.map_err(|e| { tracing::error!(error = %e, "no se pudo guardar la tasa"); bad("Database error") })?;
+    let body = exchange_rate_json(&state).await.map_err(|e| { tracing::error!(error = %e, "no se pudo leer la tasa"); bad("Database error") })?;
+    Ok(Json(body).into_response())
 }
 
 // ---------------------------------------------------------------------------

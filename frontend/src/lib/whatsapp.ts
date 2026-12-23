@@ -12,7 +12,7 @@ function formatMoney(cents: number, rate: number | null) {
  * Crea el texto del pedido que se envía por WhatsApp con todos los productos,
  * cantidades, precios unitarios, subtotales por línea y total. Si se pasan
  * los datos de entrega, se añaden al final para que el comercio pueda
- * despachar sin preguntas adicionales. Con `rate` (CUP por USD de elTOQUE)
+ * despachar sin preguntas adicionales. Con `rate` (CUP por USD que fija el admin)
  * los importes van en CUP con el USD de referencia y se indica la tasa usada.
  */
 export function createWhatsAppOrderMessage(
@@ -45,7 +45,7 @@ export function createWhatsAppOrderMessage(
 	lines.push(`Artículos: ${itemCount}`);
 	lines.push(`Total: ${formatMoney(totalCents, rate)}`);
 	if (rate) {
-		lines.push(`Tasa elTOQUE: 1 USD = ${rate} CUP`);
+		lines.push(`Tasa: 1 USD = ${rate} CUP`);
 	}
 	lines.push("");
 	if (details) {

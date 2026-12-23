@@ -24,7 +24,7 @@ export interface PriceProps
 }
 
 /**
- * Precio en CUP (tasa elTOQUE) con el USD de referencia debajo. Si no hay
+ * Precio en CUP (tasa que fija el admin) con el USD de referencia debajo. Si no hay
  * tasa disponible, muestra solo el USD.
  */
 export function Price({

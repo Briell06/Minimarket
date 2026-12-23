@@ -87,7 +87,3 @@ services:
         sync: false
       - key: CLERK_SECRET_KEY
         sync: false
-      - key: ELTOQUE_API_TOKEN
-        sync: false
-      - key: USD_CUP_FALLBACK_RATE
-        sync: false

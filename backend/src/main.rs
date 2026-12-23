@@ -18,7 +18,8 @@ use crate::auth::{login, logout};
 use crate::db::{admin_categories, init_db, list_categories, list_featured_categories};
 use crate::handlers::{
     admin_orders, admin_products, create_category, create_order, create_product,
-    delete_category, delete_image, delete_order, delete_product, generate_thumbs, get_product,
+    delete_category, delete_image, delete_order, delete_product, generate_thumbs, get_exchange_rate,
+    get_product, set_exchange_rate,
     health, list_products, reorder_images, reprocess_status, set_product_category,
     start_reprocess, update_category, update_image, update_product, update_status, upload_image,
 };
@@ -70,7 +71,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .route("/api/categories", get(list_categories).layer(SetResponseHeaderLayer::overriding(header::CACHE_CONTROL, HeaderValue::from_static("public, max-age=60"))))
         .route("/api/categories/featured", get(list_featured_categories).layer(SetResponseHeaderLayer::overriding(header::CACHE_CONTROL, HeaderValue::from_static("public, max-age=60"))))
         .route("/api/products/{id}", get(get_product).layer(SetResponseHeaderLayer::overriding(header::CACHE_CONTROL, HeaderValue::from_static("public, max-age=60"))))
+        .route("/api/exchange-rate", get(get_exchange_rate).layer(SetResponseHeaderLayer::overriding(header::CACHE_CONTROL, HeaderValue::from_static("no-cache"))))
         .route("/api/orders", post(create_order))
+        .route("/api/admin/exchange-rate", put(set_exchange_rate))
         .route("/api/admin/products", get(admin_products).post(create_product))
         .route("/api/admin/products/{id}", put(update_product).delete(delete_product))
         .route("/api/admin/products/{id}/category", patch(set_product_category))

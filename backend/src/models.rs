@@ -386,6 +386,13 @@ pub struct AltInput {
 }
 
 #[derive(Deserialize)]
+pub struct ExchangeRateInput {
+    /// CUP por 1 USD; `null` desactiva la conversión (la tienda muestra solo USD).
+    #[serde(rename = "usdToCup")]
+    pub usd_to_cup: Option<f64>,
+}
+
+#[derive(Deserialize)]
 pub struct StatusInput {
     pub status: String,
 }

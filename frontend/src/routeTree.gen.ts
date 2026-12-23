@@ -19,6 +19,7 @@ import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminCategoriasRouteImport } from './routes/admin.categorias'
 import { Route as AdminProductosRouteImport } from './routes/admin.productos'
+import { Route as AdminTasaRouteImport } from './routes/admin.tasa'
 import { Route as ProductoIdRouteImport } from './routes/producto.$id'
 
 const IndexRoute = IndexRouteImport.update({
@@ -71,6 +72,11 @@ const AdminProductosRoute = AdminProductosRouteImport.update({
   path: '/productos',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminTasaRoute = AdminTasaRouteImport.update({
+  id: '/tasa',
+  path: '/tasa',
+  getParentRoute: () => AdminRoute,
+} as any)
 const ProductoIdRoute = ProductoIdRouteImport.update({
   id: '/producto/$id',
   path: '/producto/$id',
@@ -87,6 +93,7 @@ export interface FileRoutesByFullPath {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/admin/categorias': typeof AdminCategoriasRoute
   '/admin/productos': typeof AdminProductosRoute
+  '/admin/tasa': typeof AdminTasaRoute
   '/producto/$id': typeof ProductoIdRoute
   '/admin/': typeof AdminIndexRoute
 }
@@ -99,6 +106,7 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/admin/categorias': typeof AdminCategoriasRoute
   '/admin/productos': typeof AdminProductosRoute
+  '/admin/tasa': typeof AdminTasaRoute
   '/producto/$id': typeof ProductoIdRoute
   '/admin': typeof AdminIndexRoute
 }
@@ -113,6 +121,7 @@ export interface FileRoutesById {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/admin/categorias': typeof AdminCategoriasRoute
   '/admin/productos': typeof AdminProductosRoute
+  '/admin/tasa': typeof AdminTasaRoute
   '/producto/$id': typeof ProductoIdRoute
   '/admin/': typeof AdminIndexRoute
 }
@@ -128,6 +137,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/admin/categorias'
     | '/admin/productos'
+    | '/admin/tasa'
     | '/producto/$id'
     | '/admin/'
   fileRoutesByTo: FileRoutesByTo
@@ -140,6 +150,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/admin/categorias'
     | '/admin/productos'
+    | '/admin/tasa'
     | '/producto/$id'
     | '/admin'
   id:
@@ -153,6 +164,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/admin/categorias'
     | '/admin/productos'
+    | '/admin/tasa'
     | '/producto/$id'
     | '/admin/'
   fileRoutesById: FileRoutesById
@@ -240,6 +252,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminProductosRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/tasa': {
+      id: '/admin/tasa'
+      path: '/tasa'
+      fullPath: '/admin/tasa'
+      preLoaderRoute: typeof AdminTasaRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/producto/$id': {
       id: '/producto/$id'
       path: '/producto/$id'
@@ -253,12 +272,14 @@ declare module '@tanstack/react-router' {
 interface AdminRouteChildren {
   AdminCategoriasRoute: typeof AdminCategoriasRoute
   AdminProductosRoute: typeof AdminProductosRoute
+  AdminTasaRoute: typeof AdminTasaRoute
   AdminIndexRoute: typeof AdminIndexRoute
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
   AdminCategoriasRoute: AdminCategoriasRoute,
   AdminProductosRoute: AdminProductosRoute,
+  AdminTasaRoute: AdminTasaRoute,
   AdminIndexRoute: AdminIndexRoute,
 }
 

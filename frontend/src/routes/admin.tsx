@@ -90,7 +90,7 @@ function AdminLayout() {
 					<span className="mr-3 font-display text-2xl font-bold text-foreground">
 						Admin
 					</span>
-					<nav aria-label="Administración" className="flex gap-1">
+					<nav aria-label="Administración" className="flex flex-wrap gap-1">
 						<Link
 							to="/admin/productos"
 							className={adminNavLinkClassName}
@@ -104,6 +104,13 @@ function AdminLayout() {
 							activeProps={{ className: "bg-muted text-foreground" }}
 						>
 							Categorías
+						</Link>
+						<Link
+							to="/admin/tasa"
+							className={adminNavLinkClassName}
+							activeProps={{ className: "bg-muted text-foreground" }}
+						>
+							Tasa de cambio
 						</Link>
 					</nav>
 				</div>

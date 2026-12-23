@@ -8,7 +8,6 @@ import {
 	productFiltersSchema,
 	productInputSchema,
 } from "./api-types";
-import { fetchUsdToCup } from "./exchange-rate-source";
 
 const idSchema = z.string().min(1);
 const tokenSchema = z.string().min(1);
@@ -30,8 +29,17 @@ export const getCategories = createServerFn({ method: "GET" }).handler(() =>
 );
 
 export const getExchangeRate = createServerFn({ method: "GET" }).handler(() =>
-	fetchUsdToCup(),
+	api.exchangeRate(),
 );
+
+export const setExchangeRate = createServerFn({ method: "POST" })
+	.validator(
+		z.object({
+			token: tokenSchema,
+			usdToCup: z.number().positive().max(1_000_000).nullable(),
+		}),
+	)
+	.handler(({ data }) => api.setExchangeRate(data.token, data.usdToCup));
 
 export const getFeaturedCategories = createServerFn({ method: "GET" }).handler(
 	() => api.featuredCategories(),
