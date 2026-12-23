@@ -4,8 +4,8 @@ import { flushSync } from "react-dom";
 import { useIsDesktop } from "#/hooks/use-is-desktop";
 import type { CartItem } from "#/lib/cart-store";
 import { MAX_CART_ITEM_QUANTITY, useCartStore } from "#/lib/cart-store";
-import { formatPriceCents } from "#/lib/format";
 import { useTransitionStore } from "#/lib/transition-store";
+import { Price } from "./price";
 import { QuantityStepper } from "./quantity-stepper";
 import { Button } from "./ui/button";
 
@@ -66,8 +66,9 @@ export function CartItemRow({ item }: CartItemRowProps) {
               >
                 {item.name}
               </Link>
-              <p className="mt-1 text-sm text-muted-foreground tabular-nums">
-                {formatPriceCents(item.unitPriceCents)} c/u
+              <p className="mt-1 flex items-baseline gap-1 text-sm text-muted-foreground">
+                <Price usd={item.unitPriceCents / 100} size="sm" hideUsd className="[&>span]:font-sans [&>span]:font-medium [&>span]:text-muted-foreground" />
+                <span>c/u</span>
               </p>
             </div>
             <Button
@@ -100,12 +101,12 @@ export function CartItemRow({ item }: CartItemRowProps) {
               onChange={(quantity) => setItemQuantity(item.productId, quantity)}
             />
 
-            <p
-              className="font-display text-xl font-bold text-foreground tabular-nums"
+            <Price
+              usd={(item.unitPriceCents * item.quantity) / 100}
+              size="lg"
+              align="end"
               style={hasNamedTransition ? { viewTransitionName: `price-${item.productId}` } : undefined}
-            >
-              {formatPriceCents(item.unitPriceCents * item.quantity)}
-            </p>
+            />
           </div>
         </div>
       </article>

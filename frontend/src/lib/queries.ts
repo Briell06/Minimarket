@@ -35,6 +35,7 @@ import {
 	getAdminOrders,
 	getAdminProducts,
 	getCategories,
+	getExchangeRate,
 	getFeaturedCategories,
 	getHealth,
 	getImageReprocessStatus,
@@ -64,6 +65,7 @@ const adminKey = ["api", "admin"] as const;
 
 export const apiQueryKeys = {
 	health: ["api", "health"] as const,
+	exchangeRate: ["api", "exchange-rate", "usd-cup"] as const,
 	catalog: {
 		all: catalogKey,
 		products: (filters: ProductFilters = {}) =>
@@ -97,6 +99,29 @@ export function healthQueryOptions(
 		queryFn: ({ signal }) => fetchHealth({ signal }),
 		...cacheOptions,
 	});
+}
+
+const EXCHANGE_RATE_CACHE_TIME_MS = 60 * 60 * 1000;
+
+export function exchangeRateQueryOptions(
+	fetchExchangeRate: ServerFnCaller<typeof getExchangeRate> = getExchangeRate,
+) {
+	return queryOptions({
+		queryKey: apiQueryKeys.exchangeRate,
+		queryFn: ({ signal }) => fetchExchangeRate({ signal }),
+		staleTime: EXCHANGE_RATE_CACHE_TIME_MS,
+		gcTime: EXCHANGE_RATE_CACHE_TIME_MS,
+	});
+}
+
+/**
+ * Pesos cubanos por 1 USD, o `null` si no hay tasa disponible (en ese caso
+ * los precios se muestran solo en USD).
+ */
+export function useUsdToCup(): number | null {
+	const fetchExchangeRate = useServerFn(getExchangeRate);
+	const { data } = useQuery(exchangeRateQueryOptions(fetchExchangeRate));
+	return data?.usdToCup ?? null;
 }
 
 export function productsQueryOptions(

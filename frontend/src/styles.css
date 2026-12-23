@@ -71,6 +71,7 @@
   --color-discount: var(--discount);
   --color-info: var(--info);
   --shadow-card: 0 1px 2px rgb(92 58 43 / 0.08), 0 6px 16px -6px rgb(14 28 12 / 0.08);
+  --shadow-nav: 0 10px 30px -12px rgb(14 28 12 / 0.45), inset 0 1px 0 rgb(244 233 215 / 0.12);
   --shadow-card-hover: 0 4px 10px -2px rgb(92 58 43 / 0.12), 0 14px 28px -10px rgb(14 28 12 / 0.14);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);

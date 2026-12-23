@@ -1,18 +1,36 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowRightIcon, BadgePercentIcon } from "lucide-react";
-import { useSuspenseFeaturedCategories } from "#/lib/queries";
+import type { Category } from "#/lib/api-types";
+import { useSuspenseCategories } from "#/lib/queries";
+import { cn } from "#/lib/utils";
 import { CategoryTile } from "./category-tile";
 import { Button } from "./ui/button";
 
-const MAX_FEATURED_CATEGORIES = 3;
+/** Categorías que van antes del bloque de ofertas (la 1ª, destacada). */
+const CATEGORIES_BEFORE_OFFERS = 3;
 const DEFAULT_CATEGORY_DESCRIPTION = "Productos seleccionados para tu mesa.";
 
-export function HomeCategories() {
-	const featuredCategoriesQuery = useSuspenseFeaturedCategories();
-	const categories = featuredCategoriesQuery.data.slice(
-		0,
-		MAX_FEATURED_CATEGORIES,
+function renderTile(category: Category, featured: boolean) {
+	return (
+		<CategoryTile
+			key={category.id}
+			slug={category.slug}
+			title={category.name}
+			description={category.description || DEFAULT_CATEGORY_DESCRIPTION}
+			imageSrc={category.imageUrl || undefined}
+			featured={featured}
+		/>
 	);
+}
+
+/**
+ * Todas las categorías visibles que gestiona el admin (en su `sortOrder`)
+ * más el bloque de ofertas.
+ */
+export function HomeCategories() {
+	const { data: categories } = useSuspenseCategories();
+	const beforeOffers = categories.slice(0, CATEGORIES_BEFORE_OFFERS);
+	const afterOffers = categories.slice(CATEGORIES_BEFORE_OFFERS);
 
 	return (
 		<section
@@ -48,19 +66,17 @@ export function HomeCategories() {
 				</Button>
 			</div>
 
-			<div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-12 lg:grid-rows-[16rem_16rem] lg:gap-5">
-				{categories.map((category, index) => (
-					<CategoryTile
-						key={category.id}
-						slug={category.slug}
-						title={category.name}
-						description={category.description || DEFAULT_CATEGORY_DESCRIPTION}
-						imageSrc={category.imageUrl || undefined}
-						featured={index === 0}
-					/>
-				))}
+			<div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-flow-dense lg:auto-rows-[16rem] lg:grid-cols-12 lg:gap-5">
+				{beforeOffers.map((category, index) =>
+					renderTile(category, index === 0),
+				)}
 
-				<div className="group relative flex flex-col justify-between gap-6 overflow-hidden rounded-2xl bg-discount p-6 text-foreground transition-shadow duration-300 hover:shadow-[0_24px_50px_-32px_rgba(55,61,32,0.5)] sm:col-span-2 lg:col-span-6 lg:p-8">
+				<div
+					className={cn(
+						"group relative flex flex-col justify-between gap-6 overflow-hidden rounded-2xl bg-discount p-6 text-foreground transition-shadow duration-300 hover:shadow-[0_24px_50px_-32px_rgba(55,61,32,0.5)] sm:col-span-2 lg:col-span-6 lg:p-8",
+						categories.length === 0 && "lg:col-span-12",
+					)}
+				>
 					<BadgePercentIcon
 						aria-hidden="true"
 						className="pointer-events-none absolute -right-6 -bottom-8 size-48 -rotate-12 text-primary/10 transition-transform duration-700 ease-out motion-safe:group-hover:-rotate-6 motion-safe:group-hover:scale-110"
@@ -90,6 +106,8 @@ export function HomeCategories() {
 						</Link>
 					</Button>
 				</div>
+
+				{afterOffers.map((category) => renderTile(category, false))}
 			</div>
 		</section>
 	);

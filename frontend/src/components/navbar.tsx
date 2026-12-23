@@ -33,9 +33,9 @@ export function Navbar() {
   return (
     <header
       style={isDesktop ? { viewTransitionName: "site-header" } : undefined}
-      className="sticky top-0 z-100 border-b border-primary-foreground/15 bg-primary text-primary-foreground"
+      className="pointer-events-none sticky top-0 z-100 h-0 overflow-visible px-3 pt-3 text-primary-foreground sm:px-4 lg:pt-4"
     >
-      <div className="mx-auto flex min-h-20 w-full max-w-7xl items-center gap-3 px-4 sm:px-6 lg:gap-4 lg:px-8 xl:gap-6">
+      <div className="pointer-events-auto mx-auto flex min-h-16 w-full max-w-7xl items-center gap-3 rounded-2xl border border-primary-foreground/15 bg-primary/55 px-3 shadow-nav backdrop-blur-xl backdrop-saturate-150 supports-[not(backdrop-filter:blur(0))]:bg-primary/95 sm:px-4 lg:gap-4 lg:px-5 xl:gap-6">
         <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
           <SheetTrigger asChild>
             <Button

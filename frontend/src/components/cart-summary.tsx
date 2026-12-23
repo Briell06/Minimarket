@@ -2,9 +2,9 @@ import { Link } from "@tanstack/react-router";
 import { ArrowLeftIcon, MessageCircleIcon } from "lucide-react";
 import { useState } from "react";
 import { selectCartItems, useCartStore } from "#/lib/cart-store";
-import { formatPriceCents } from "#/lib/format";
 import { emptyProductSearch } from "#/lib/product-search";
 import { CheckoutForm } from "./checkout-form";
+import { Price } from "./price";
 import { Button } from "./ui/button";
 import { Card, CardContent } from "./ui/card";
 import { Separator } from "./ui/separator";
@@ -44,7 +44,12 @@ export function CartSummary({ itemCount, totalCents }: CartSummaryProps) {
 						<div className="flex items-center justify-between gap-4">
 							<dt className="text-muted-foreground">Subtotal</dt>
 							<dd className="font-semibold text-foreground tabular-nums">
-								{formatPriceCents(totalCents)}
+								<Price
+									usd={totalCents / 100}
+									size="sm"
+									hideUsd
+									className="[&>span]:font-sans [&>span]:font-semibold"
+								/>
 							</dd>
 						</div>
 						<div className="flex items-center justify-between gap-4">
@@ -55,13 +60,11 @@ export function CartSummary({ itemCount, totalCents }: CartSummaryProps) {
 
 					<Separator />
 
-					<div className="flex items-baseline justify-between gap-4">
+					<div className="flex items-start justify-between gap-4">
 						<span className="font-display text-lg font-bold text-foreground">
 							Total
 						</span>
-						<span className="font-display text-3xl font-bold tracking-[-0.02em] text-foreground tabular-nums">
-							{formatPriceCents(totalCents)}
-						</span>
+						<Price usd={totalCents / 100} size="xl" align="end" />
 					</div>
 
 					<p className="text-sm leading-6 text-muted-foreground">

@@ -4,6 +4,7 @@ import {
 	createRootRouteWithContext,
 	HeadContent,
 	Scripts,
+	useRouterState,
 } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 import { Footer } from "#/components/footer";
@@ -11,6 +12,7 @@ import { Navbar } from "#/components/navbar";
 import { useCartHydration } from "#/hooks/use-cart-hydration";
 import ClerkProvider from "#/integrations/clerk/provider";
 import TanStackQueryDevtools from "#/integrations/tanstack-query/devtools";
+import { exchangeRateQueryOptions } from "#/lib/queries";
 import { createRootHead } from "#/lib/seo";
 import appCss from "../styles.css?url";
 
@@ -19,12 +21,26 @@ interface MyRouterContext {
 }
 
 export const Route = createRootRouteWithContext<MyRouterContext>()({
+	// La tasa USD→CUP se precarga para que el SSR ya pinte los precios en CUP.
+	// Si falla, la tienda sigue funcionando y muestra solo USD.
+	loader: async ({ context: { queryClient } }) => {
+		try {
+			await queryClient.ensureQueryData(exchangeRateQueryOptions());
+		} catch (error) {
+			console.error("[exchange-rate]", error);
+		}
+	},
 	head: () => createRootHead(appCss),
 	shellComponent: RootDocument,
 });
 
 function RootDocument({ children }: { children: React.ReactNode }) {
 	useCartHydration();
+	const isAdmin = useRouterState({
+		select: (state) =>
+			state.location.pathname === "/admin" ||
+			state.location.pathname.startsWith("/admin/"),
+	});
 
 	return (
 		<html lang="es">
@@ -40,15 +56,19 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 						Saltar al contenido
 					</a>
 					<div className="flex min-h-dvh flex-col">
-						<Navbar />
+						{!isAdmin && <Navbar />}
 						<main
 							id="contenido"
 							tabIndex={-1}
-							className="flex-1 scroll-mt-24 outline-none"
+							className={
+								isAdmin
+									? "flex-1 outline-none"
+									: "flex-1 scroll-mt-24 pt-19 outline-none lg:pt-20"
+							}
 						>
 							{children}
 						</main>
-						<Footer />
+						{!isAdmin && <Footer />}
 					</div>
 					<TanStackDevtools
 						config={{

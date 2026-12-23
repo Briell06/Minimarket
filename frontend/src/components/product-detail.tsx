@@ -4,10 +4,12 @@ import { useAddedFeedback } from "#/hooks/use-added-feedback";
 import { useIsDesktop } from "#/hooks/use-is-desktop";
 import type { Product } from "#/lib/api-types";
 import { MAX_CART_ITEM_QUANTITY, useCartStore } from "#/lib/cart-store";
-import { formatPrice } from "#/lib/format";
+import { formatCup, formatPrice } from "#/lib/format";
 import { emptyProductSearch } from "#/lib/product-search";
+import { useUsdToCup } from "#/lib/queries";
 import { cn } from "#/lib/utils";
 import { Breadcrumbs } from "./breadcrumbs";
+import { Price } from "./price";
 import { ProductGallery } from "./product-gallery";
 import { QuantityStepper } from "./quantity-stepper";
 import { Badge } from "./ui/badge";
@@ -24,6 +26,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
   const { added, markAdded, resetAdded } = useAddedFeedback();
   const addItem = useCartStore((state) => state.addItem);
   const isDesktop = useIsDesktop();
+  const usdToCupRate = useUsdToCup();
 
   const selectedImage = images.find((image) => image.id === selectedImageId) ?? images[0];
   const displayPrice = product.basePrice;
@@ -106,24 +109,23 @@ export function ProductDetail({ product }: ProductDetailProps) {
             )}
           >
             <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
-              <span
+              <Price
+                usd={displayPrice}
+                size="2xl"
                 style={isDesktop ? { viewTransitionName: `price-${product.id}` } : undefined}
-                className="font-display text-4xl leading-none font-bold tracking-[-0.02em] text-foreground tabular-nums sm:text-5xl"
-              >
-                {formatPrice(displayPrice)}
-              </span>
+              />
               {hasDiscount && originalPrice !== undefined && (
                 <>
-                  <span
+                  <Price
+                    usd={originalPrice}
+                    strikethrough
                     style={
                       isDesktop
                         ? { viewTransitionName: `original-price-${product.id}` }
                         : undefined
                     }
-                    className="pb-0.5 text-lg text-muted-foreground tabular-nums line-through"
-                  >
-                    {formatPrice(originalPrice)}
-                  </span>
+                    className="pb-0.5 text-lg"
+                  />
                   <Badge className="mb-1 bg-primary text-primary-foreground hover:bg-primary">
                     -{discountPercent}%
                   </Badge>
@@ -132,7 +134,10 @@ export function ProductDetail({ product }: ProductDetailProps) {
             </div>
             {hasDiscount && originalPrice !== undefined && (
               <p className="mt-2 text-sm font-semibold text-success">
-                Ahorras {formatPrice(originalPrice - displayPrice)}
+                Ahorras{" "}
+                {usdToCupRate
+                  ? formatCup(originalPrice - displayPrice, usdToCupRate)
+                  : `${formatPrice(originalPrice - displayPrice)} USD`}
               </p>
             )}
           </div>

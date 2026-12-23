@@ -5,8 +5,8 @@ import { useAddedFeedback } from "#/hooks/use-added-feedback";
 import { useIsDesktop } from "#/hooks/use-is-desktop";
 import type { Product } from "#/lib/api-types";
 import { useCartStore } from "#/lib/cart-store";
-import { formatPrice } from "#/lib/format";
 import { useTransitionStore } from "#/lib/transition-store";
+import { Price } from "./price";
 import { Button } from "./ui/button";
 
 export interface ProductCardProps {
@@ -103,23 +103,21 @@ export function ProductCard({ product }: ProductCardProps) {
         </p>
         <div className="mt-auto flex flex-col gap-2 pt-1.5 sm:pt-2">
           <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 sm:gap-2">
-            <span
+            <Price
+              usd={product.basePrice}
               style={hasNamedTransition ? { viewTransitionName: `price-${product.id}` } : undefined}
-              className="font-display text-base font-bold text-foreground tabular-nums sm:text-xl"
-            >
-              {formatPrice(product.basePrice)}
-            </span>
+            />
             {hasDiscount && product.originalPrice !== undefined && (
-              <span
+              <Price
+                usd={product.originalPrice}
+                strikethrough
                 style={
                   hasNamedTransition
                     ? { viewTransitionName: `original-price-${product.id}` }
                     : undefined
                 }
-                className="text-xs text-muted-foreground tabular-nums line-through sm:text-sm"
-              >
-                {formatPrice(product.originalPrice)}
-              </span>
+                className="text-xs sm:text-sm"
+              />
             )}
           </div>
           <Button

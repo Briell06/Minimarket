@@ -8,6 +8,7 @@ import {
 	productFiltersSchema,
 	productInputSchema,
 } from "./api-types";
+import { fetchUsdToCup } from "./exchange-rate-source";
 
 const idSchema = z.string().min(1);
 const tokenSchema = z.string().min(1);
@@ -28,6 +29,10 @@ export const getCategories = createServerFn({ method: "GET" }).handler(() =>
 	api.categories(),
 );
 
+export const getExchangeRate = createServerFn({ method: "GET" }).handler(() =>
+	fetchUsdToCup(),
+);
+
 export const getFeaturedCategories = createServerFn({ method: "GET" }).handler(
 	() => api.featuredCategories(),
 );
@@ -44,7 +49,7 @@ export const logoutAdmin = createServerFn({ method: "POST" })
 	.validator(z.object({ token: tokenSchema.optional() }))
 	.handler(({ data }) => api.logout(data.token));
 
-export const getAdminProducts = createServerFn({ method: "GET" })
+export const getAdminProducts = createServerFn({ method: "POST" })
 	.validator(z.object({ token: tokenSchema }))
 	.handler(({ data }) => api.adminProducts(data.token));
 
@@ -135,7 +140,7 @@ export const generateImageThumbnails = createServerFn({ method: "POST" })
 	.validator(z.object({ token: tokenSchema }))
 	.handler(({ data }) => api.generateThumbs(data.token));
 
-export const getImageReprocessStatus = createServerFn({ method: "GET" })
+export const getImageReprocessStatus = createServerFn({ method: "POST" })
 	.validator(z.object({ token: tokenSchema }))
 	.handler(({ data }) => api.reprocessStatus(data.token));
 
@@ -143,7 +148,7 @@ export const startImageReprocess = createServerFn({ method: "POST" })
 	.validator(z.object({ token: tokenSchema }))
 	.handler(({ data }) => api.startReprocess(data.token));
 
-export const getAdminCategories = createServerFn({ method: "GET" })
+export const getAdminCategories = createServerFn({ method: "POST" })
 	.validator(z.object({ token: tokenSchema }))
 	.handler(({ data }) => api.adminCategories(data.token));
 
@@ -161,7 +166,7 @@ export const deleteCategory = createServerFn({ method: "POST" })
 	.validator(z.object({ token: tokenSchema, id: idSchema }))
 	.handler(({ data }) => api.deleteCategory(data.token, data.id));
 
-export const getAdminOrders = createServerFn({ method: "GET" })
+export const getAdminOrders = createServerFn({ method: "POST" })
 	.validator(z.object({ token: tokenSchema }))
 	.handler(({ data }) => api.adminOrders(data.token));
 

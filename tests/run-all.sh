@@ -13,7 +13,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 WORK="${WORK:-/tmp/minimarket-test}"
 PORT="${PORT:-8099}"
 PASSWORD="${PASSWORD:-AuditPass2026}"
-PG_ADMIN_URL="${PG_ADMIN_URL:-postgresql://devuser:87acc01c1f11bbc7f226274ec5924291cc452e2ebef411d1@localhost:5432/postgres}"
+: "${PG_ADMIN_URL:?Exporta PG_ADMIN_URL (postgresql://usuario:clave@localhost:5432/postgres)}"
 PG_BASE_URL="${PG_BASE_URL:-${PG_ADMIN_URL%/*}}"
 
 mkdir -p "$WORK/uploads"

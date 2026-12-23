@@ -10,6 +10,7 @@ export const Route = createFileRoute("/robots.txt")({
 					"User-agent: *",
 					"Allow: /",
 					"Disallow: /carrito",
+					"Disallow: /admin",
 					"",
 					`Sitemap: ${siteUrl}/sitemap.xml`,
 					"",

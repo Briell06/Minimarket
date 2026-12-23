@@ -18,7 +18,7 @@ export function HomeHero() {
 		: "Carrito de compras en el pasillo de un mercado";
 
 	return (
-		<section className="relative overflow-hidden bg-primary text-primary-foreground">
+		<section className="relative -mt-19 overflow-hidden bg-primary pt-19 text-primary-foreground lg:-mt-20 lg:pt-20">
 			<div className="mx-auto grid w-full max-w-7xl items-center gap-14 px-4 pt-12 pb-24 sm:px-6 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] lg:gap-16 lg:px-8 lg:pt-16 lg:pb-28">
 				<div className="flex flex-col items-start">
 					<h1 className="landing-rise text-balance font-display text-[clamp(2.6rem,5.4vw,4.4rem)] leading-[0.98] font-bold tracking-[-0.035em]">

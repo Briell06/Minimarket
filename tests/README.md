@@ -26,7 +26,7 @@ cd backend && cargo build --release
 export ADMIN_PASSWORD_HASH="$(python3 ../deploy/generate-hash.py 'AuditPass2026')"
 export AUTH_SIGNING_KEY='clave-local-de-al-menos-32-caracteres'
 export PORT=8099
-export DATABASE_URL="postgresql://devuser:87acc01c1f11bbc7f226274ec5924291cc452e2ebef411d1@localhost:5432/minimarket_test"
+export DATABASE_URL="postgresql://usuario:clave@localhost:5432/minimarket_test"
 export UPLOADS_DIR=/tmp/minimarket-test/uploads
 ./backend/target/release/jenny-api &
 

@@ -28,10 +28,7 @@ use crate::models::{AppState, env_or};
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     tracing_subscriber::fmt().with_env_filter(env_or("RUST_LOG", "info")).init();
 
-    let database_url = env_or(
-        "DATABASE_URL",
-        "postgresql://devuser:87acc01c1f11bbc7f226274ec5924291cc452e2ebef411d1@localhost:5432/boom_market",
-    );
+    let database_url = std::env::var("DATABASE_URL").expect("DATABASE_URL is required");
     let db = sqlx::postgres::PgPoolOptions::new()
         .max_connections(5)
         .connect(&database_url)

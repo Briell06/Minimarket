@@ -10,6 +10,7 @@ import {
 	type PaymentMethod,
 } from "#/lib/checkout";
 import { useCheckoutStore } from "#/lib/checkout-store";
+import { useUsdToCup } from "#/lib/queries";
 import { createWhatsAppOrderUrl } from "#/lib/whatsapp";
 import { Button } from "./ui/button";
 import {
@@ -50,6 +51,7 @@ export function CheckoutForm({ disabled = false }: CheckoutFormProps) {
 	const savedDetails = useCheckoutStore((state) => state.details);
 	const saveDetails = useCheckoutStore((state) => state.saveDetails);
 	const { isLoaded: userLoaded, user } = useUser();
+	const rate = useUsdToCup();
 
 	const form = useForm({
 		defaultValues: savedDetails,
@@ -58,7 +60,7 @@ export function CheckoutForm({ disabled = false }: CheckoutFormProps) {
 			const details: CheckoutDetails = checkoutFormSchema.parse(value);
 			saveDetails(details);
 			window.open(
-				createWhatsAppOrderUrl(items, details),
+				createWhatsAppOrderUrl(items, details, rate),
 				"_blank",
 				"noopener,noreferrer",
 			);

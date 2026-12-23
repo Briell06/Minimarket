@@ -25,7 +25,7 @@ use crate::models::{
 pub async fn health(State(state): State<AppState>) -> impl IntoResponse {
     match sqlx::query("SELECT 1").execute(&state.db).await {
         Ok(_) => (StatusCode::OK, Json(json!({"status": "ok", "database": "postgresql"}))),
-        Err(_) => (StatusCode::SERVICE_UNAVAILABLE, Json(json!({"status": "unavailable"}))),
+        Err(_) => (StatusCode::SERVICE_UNAVAILABLE, Json(json!({"status": "unavailable", "database": "unavailable"}))),
     }
 }
 
@@ -131,10 +131,7 @@ pub async fn admin_products(
     let products = query_as::<_, ProductRow>("SELECT id, slug, name, description, base_price_cents, original_price_cents, published, category_id, created_at, updated_at FROM products ORDER BY created_at DESC, id")
         .fetch_all(&state.db).await.map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     let base = format!("{}://{}", crate::models::env_or("PUBLIC_SCHEME", "http"), headers.get("host").and_then(|v| v.to_str().ok()).unwrap_or("localhost"));
-    let mut result = Vec::new();
-    for p in products {
-        result.push(crate::models::product_view(&state, p, &base).await.map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?);
-    }
+    let result = product_views(&state, products, &base).await.map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     Ok(Json(result).into_response())
 }
 
@@ -173,7 +170,7 @@ pub async fn update_product(
     if req.name.trim().is_empty() || req.base_price < 0.0 { return Err(bad("Name and a non-negative price are required.")); }
     let result = query("UPDATE products SET slug=COALESCE(NULLIF($1,''),slug),name=$2,description=$3,base_price_cents=$4,original_price_cents=$5,published=$6,updated_at=$7 WHERE id=$8")
         .bind(req.slug.as_deref().map(slugify).unwrap_or_default()).bind(req.name.trim()).bind(req.description.unwrap_or_default().trim()).bind(to_cents(req.base_price)).bind(req.original_price.map(to_cents)).bind(req.published).bind(now()).bind(&id)
-        .execute(&state.db).await.map_err(|e| { tracing::error!(error = %e, "operacion fallida"); bad("Could not update product") })?;
+        .execute(&state.db).await.map_err(|e| if is_unique(&e) { conflict("Ese identificador ya está en uso por otro producto. Cambia el identificador; el nombre puede repetirse.".to_string()) } else { tracing::error!(error = %e, "operacion fallida"); bad("Could not update product") })?;
     Ok(if result.rows_affected() == 0 { StatusCode::NOT_FOUND } else { StatusCode::NO_CONTENT }.into_response())
 }
 
@@ -183,8 +180,16 @@ pub async fn delete_product(
     Path(id): Path<String>,
 ) -> Result<StatusCode, StatusCode> {
     if !is_admin(&state, &headers) { return Ok(StatusCode::UNAUTHORIZED) }
-    let result = query("DELETE FROM products WHERE id=$1").bind(id).execute(&state.db).await.map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
-    Ok(if result.rows_affected() == 0 { StatusCode::NOT_FOUND } else { StatusCode::NO_CONTENT })
+    // Las filas de product_images se borran en cascada; los archivos hay que quitarlos a mano.
+    let claves: Vec<String> = query_scalar("SELECT blob_key FROM product_images WHERE product_id=$1")
+        .bind(&id).fetch_all(&state.db).await.map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    let result = query("DELETE FROM products WHERE id=$1").bind(&id).execute(&state.db).await.map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    if result.rows_affected() == 0 { return Ok(StatusCode::NOT_FOUND) }
+    for key in claves {
+        let _ = tokio::fs::remove_file(state.uploads.join(&key)).await;
+        let _ = tokio::fs::remove_file(state.uploads.join(clave_miniatura(&key))).await;
+    }
+    Ok(StatusCode::NO_CONTENT)
 }
 
 // ---------------------------------------------------------------------------
@@ -198,6 +203,10 @@ pub async fn upload_image(
     mut multipart: axum::extract::Multipart,
 ) -> Result<impl IntoResponse, (StatusCode, Json<ErrorBody>)> {
     if !is_admin(&state, &headers) { return Ok(StatusCode::UNAUTHORIZED.into_response()) }
+    // Validar el producto antes de escribir nada en disco para no dejar archivos huérfanos.
+    let existe: Option<i32> = query_scalar("SELECT 1 FROM products WHERE id = $1")
+        .bind(&id).fetch_optional(&state.db).await.map_err(|e| { tracing::error!(error = %e, "operacion fallida"); bad("Database error") })?;
+    if existe.is_none() { return Ok(StatusCode::NOT_FOUND.into_response()) }
     let mut bytes = Vec::new();
     let mut alt = String::new();
     while let Some(field) = multipart.next_field().await.map_err(|e| multipart_error(&e))? {

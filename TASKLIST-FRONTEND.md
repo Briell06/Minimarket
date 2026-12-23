@@ -22,7 +22,7 @@
 - [x] **D1 — Dominio**: categorías con una categoría por producto; sin variantes de talla/color ni premium.
 - [x] **D2 — Capa de datos**: consumir la API Rust; sin ORM ni acceso directo a PostgreSQL.
 - [x] **D2b — Clerk**: checkout sin cuenta. Clerk se mantiene como identidad opcional (header y precarga del nombre en el formulario de pedido); no se exige login para comprar por WhatsApp.
-- [ ] **D3 — Moneda y locale**: definir moneda/locale únicos para tienda, panel y WhatsApp.
+- [x] **D3 — Moneda y locale**: precios guardados en USD; tienda y WhatsApp muestran CUP con la tasa de elTOQUE (`ELTOQUE_API_TOKEN`, respaldo `USD_CUP_FALLBACK_RATE`) y USD de referencia.
 - [ ] **D4 — Checkout**: confirmar pedido directo `POST /api/orders` + resumen por WhatsApp.
 
 ## F1 — Cliente API + estado (hecho en su mayor parte)
@@ -48,10 +48,10 @@
 
 ## F3 — Panel de administración (pendiente)
 
-- [ ] `/admin/login` con `POST /api/auth/login` y feedback de rate limit.
-- [ ] Guardia de token y redirección a login en 401.
-- [ ] `/admin/productos` — CRUD con publicación, categoría, imágenes (subida, orden, alt) y eliminación.
-- [ ] `/admin/categorias` — CRUD, orden, visibilidad; sin fondo de sesión.
+- [x] `/admin` (login) con `POST /api/auth/login` y feedback de rate limit. Sin enlaces desde la tienda; `noindex` y `Disallow: /admin`.
+- [x] Guardia de token (sessionStorage) y vuelta al login en 401.
+- [x] `/admin/productos` — CRUD con publicación, categoría, imágenes (subida, orden, alt) y eliminación.
+- [x] `/admin/categorias` — CRUD, orden, visibilidad; sin fondo de sesión.
 - [ ] `/admin/pedidos` — listado, cambio de estado y eliminación.
 
 ## F4 — Calidad, pruebas y build
