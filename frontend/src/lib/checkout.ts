@@ -1,17 +1,12 @@
 import { z } from "zod";
 
-export const PAYMENT_METHODS = [
-	"efectivo",
-	"transferencia",
-	"tarjeta",
-] as const;
+export const PAYMENT_METHODS = ["efectivo", "transferencia"] as const;
 
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 
 export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
 	efectivo: "Efectivo",
 	transferencia: "Transferencia",
-	tarjeta: "Tarjeta al recibir",
 };
 
 export const checkoutFormSchema = z.object({

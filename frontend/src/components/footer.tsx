@@ -5,21 +5,6 @@ import { Brand } from "./brand";
 import { Button } from "./ui/button";
 import { Separator } from "./ui/separator";
 
-const purchaseSteps = [
-	{
-		title: "Elige tus productos",
-		description: "Explora el catálogo y agrega lo que necesitas.",
-	},
-	{
-		title: "Revisa tu carrito",
-		description: "Ajusta cantidades y revisa el total de tu compra.",
-	},
-	{
-		title: "Confirma por WhatsApp",
-		description: "Envía el resumen de tu pedido y coordina la entrega.",
-	},
-] as const;
-
 const footerLinkClassName =
 	"inline-flex min-h-11 items-center rounded-sm text-sm font-semibold text-primary-foreground/80 underline-offset-4 transition-colors hover:text-primary-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-primary";
 
@@ -52,45 +37,17 @@ export function Footer() {
 						</p>
 					</div>
 
-					<section
-						aria-labelledby="footer-how-to-buy"
-						className="flex flex-col gap-5 xl:col-span-7"
+					<nav
+						aria-labelledby="footer-store"
+						className="flex flex-col gap-3 xl:col-span-4 xl:col-start-9"
 					>
 						<h2
-							id="footer-how-to-buy"
-							className="text-base font-bold text-primary-foreground"
+							id="footer-store"
+							className="text-sm font-bold tracking-wide text-primary-foreground uppercase"
 						>
-							Cómo comprar
+							Tienda
 						</h2>
-						<ol className="grid gap-6 sm:grid-cols-3 sm:gap-x-6">
-							{purchaseSteps.map((step, index) => (
-								<li key={step.title} className="flex flex-col gap-3">
-									<Separator className="bg-primary-foreground/15" />
-									<span
-										aria-hidden="true"
-										className="font-display text-3xl font-bold leading-none text-warning"
-									>
-										{index + 1}
-									</span>
-									<div className="flex flex-col gap-1.5">
-										<h3 className="text-pretty text-base font-bold leading-snug text-primary-foreground">
-											{step.title}
-										</h3>
-										<p className="text-pretty text-sm leading-6 text-primary-foreground/75">
-											{step.description}
-										</p>
-									</div>
-								</li>
-							))}
-						</ol>
-					</section>
-				</div>
-
-				<Separator className="bg-primary-foreground/15" />
-
-				<div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
-					<nav aria-label="Enlaces del pie de página">
-						<ul className="flex flex-wrap items-center gap-x-4 gap-y-0 sm:gap-x-7">
+						<ul className="grid grid-cols-2 gap-x-6 sm:max-w-xs">
 							<li>
 								<Link to="/" className={footerLinkClassName}>
 									Inicio
@@ -126,21 +83,23 @@ export function Footer() {
 							</li>
 						</ul>
 					</nav>
+				</div>
 
-					<div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-						<p className="text-sm text-primary-foreground/75">
-							© {currentYear} Boommarket
-						</p>
-						<Button
-							type="button"
-							variant="header"
-							size="xl"
-							onClick={scrollToTop}
-						>
-							Volver arriba
-							<ArrowUpIcon data-icon="inline-end" aria-hidden="true" />
-						</Button>
-					</div>
+				<Separator className="bg-primary-foreground/15" />
+
+				<div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+					<p className="text-sm text-primary-foreground/75">
+						© {currentYear} Boommarket
+					</p>
+					<Button
+						type="button"
+						variant="header"
+						size="xl"
+						onClick={scrollToTop}
+					>
+						Volver arriba
+						<ArrowUpIcon data-icon="inline-end" aria-hidden="true" />
+					</Button>
 				</div>
 			</div>
 		</footer>

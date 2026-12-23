@@ -1,6 +1,10 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import { type CheckoutDetails, emptyCheckoutDetails } from "./checkout";
+import {
+	type CheckoutDetails,
+	emptyCheckoutDetails,
+	PAYMENT_METHODS,
+} from "./checkout";
 
 export const CHECKOUT_STORAGE_KEY = "boommarket-checkout";
 
@@ -24,13 +28,17 @@ export const useCheckoutStore = create<CheckoutState>()(
 			version: 1,
 			storage: createJSONStorage(() => localStorage),
 			partialize: (state) => ({ details: state.details }),
-			merge: (persisted, current) => ({
-				...current,
-				details: {
+			merge: (persisted, current) => {
+				const details = {
 					...emptyCheckoutDetails,
 					...(persisted as Partial<CheckoutState> | undefined)?.details,
-				},
-			}),
+				};
+				// Métodos de pago retirados (p. ej. "tarjeta") vuelven al valor por defecto.
+				if (!PAYMENT_METHODS.includes(details.paymentMethod)) {
+					details.paymentMethod = emptyCheckoutDetails.paymentMethod;
+				}
+				return { ...current, details };
+			},
 			skipHydration: true,
 		},
 	),
