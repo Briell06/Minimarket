@@ -16,7 +16,7 @@ export function CategoryCard({ category }: CategoryCardProps) {
 			<Link
 				to="/productos"
 				search={{ ...emptyProductSearch, category: category.slug }}
-				className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border/70 bg-card transition-[border-color,box-shadow] duration-300 hover:border-primary/50 hover:shadow-[0_18px_40px_-24px_rgba(55,61,32,0.45)] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-safe:hover:-translate-y-1 motion-safe:transition-transform"
+				className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border/70 bg-card shadow-card transition-[border-color,box-shadow] duration-300 hover:border-primary/50 hover:shadow-card-hover focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-safe:hover:-translate-y-1 motion-safe:transition-transform"
 			>
 				<div className="relative aspect-4/3 overflow-hidden bg-muted">
 					{category.imageUrl ? (

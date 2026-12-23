@@ -21,7 +21,7 @@
 
 - [x] **D1 — Dominio**: categorías con una categoría por producto; sin variantes de talla/color ni premium.
 - [x] **D2 — Capa de datos**: consumir la API Rust; sin ORM ni acceso directo a PostgreSQL.
-- [ ] **D2b — Clerk**: decidir si las cuentas de cliente se mantienen en la tienda o si el checkout será sin cuenta (el backend no guarda usuarios).
+- [x] **D2b — Clerk**: checkout sin cuenta. Clerk se mantiene como identidad opcional (header y precarga del nombre en el formulario de pedido); no se exige login para comprar por WhatsApp.
 - [ ] **D3 — Moneda y locale**: definir moneda/locale únicos para tienda, panel y WhatsApp.
 - [ ] **D4 — Checkout**: confirmar pedido directo `POST /api/orders` + resumen por WhatsApp.
 

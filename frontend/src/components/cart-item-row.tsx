@@ -28,7 +28,7 @@ export function CartItemRow({ item }: CartItemRowProps) {
 
   return (
     <li>
-      <article className="flex gap-4 rounded-2xl border border-border/70 bg-card p-4 sm:gap-5 sm:p-5">
+      <article className="flex gap-4 rounded-2xl border border-border/70 bg-card p-4 shadow-card sm:gap-5 sm:p-5">
         <Link
           to="/producto/$id"
           params={{ id: item.productId }}
@@ -66,7 +66,7 @@ export function CartItemRow({ item }: CartItemRowProps) {
               >
                 {item.name}
               </Link>
-              <p className="mt-1 text-sm text-muted-foreground">
+              <p className="mt-1 text-sm text-muted-foreground tabular-nums">
                 {formatPriceCents(item.unitPriceCents)} c/u
               </p>
             </div>
@@ -101,7 +101,7 @@ export function CartItemRow({ item }: CartItemRowProps) {
             />
 
             <p
-              className="font-display text-xl font-bold text-foreground"
+              className="font-display text-xl font-bold text-foreground tabular-nums"
               style={hasNamedTransition ? { viewTransitionName: `price-${item.productId}` } : undefined}
             >
               {formatPriceCents(item.unitPriceCents * item.quantity)}

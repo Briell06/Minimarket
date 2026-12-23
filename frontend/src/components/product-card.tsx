@@ -45,7 +45,7 @@ export function ProductCard({ product }: ProductCardProps) {
   const addButtonShortLabel = added ? "Añadido" : "Añadir";
 
   return (
-    <article className="flex h-full flex-col rounded-2xl border border-border/70 bg-card transition-colors hover:border-primary/40">
+    <article className="flex h-full flex-col rounded-2xl border border-border/70 bg-card shadow-card transition-[border-color,box-shadow] hover:border-primary/40 hover:shadow-card-hover">
       <Link
         to="/producto/$id"
         params={{ id: product.id }}
@@ -105,7 +105,7 @@ export function ProductCard({ product }: ProductCardProps) {
           <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 sm:gap-2">
             <span
               style={hasNamedTransition ? { viewTransitionName: `price-${product.id}` } : undefined}
-              className="font-display text-base font-bold text-foreground sm:text-xl"
+              className="font-display text-base font-bold text-foreground tabular-nums sm:text-xl"
             >
               {formatPrice(product.basePrice)}
             </span>
@@ -116,7 +116,7 @@ export function ProductCard({ product }: ProductCardProps) {
                     ? { viewTransitionName: `original-price-${product.id}` }
                     : undefined
                 }
-                className="text-xs text-muted-foreground line-through sm:text-sm"
+                className="text-xs text-muted-foreground tabular-nums line-through sm:text-sm"
               >
                 {formatPrice(product.originalPrice)}
               </span>

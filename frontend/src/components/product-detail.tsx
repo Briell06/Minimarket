@@ -108,7 +108,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
             <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
               <span
                 style={isDesktop ? { viewTransitionName: `price-${product.id}` } : undefined}
-                className="font-display text-4xl leading-none font-bold tracking-[-0.02em] text-foreground sm:text-5xl"
+                className="font-display text-4xl leading-none font-bold tracking-[-0.02em] text-foreground tabular-nums sm:text-5xl"
               >
                 {formatPrice(displayPrice)}
               </span>
@@ -120,7 +120,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
                         ? { viewTransitionName: `original-price-${product.id}` }
                         : undefined
                     }
-                    className="pb-0.5 text-lg text-muted-foreground line-through"
+                    className="pb-0.5 text-lg text-muted-foreground tabular-nums line-through"
                   >
                     {formatPrice(originalPrice)}
                   </span>

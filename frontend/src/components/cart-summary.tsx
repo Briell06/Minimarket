@@ -1,19 +1,13 @@
-import { useAuth, useClerk } from "@clerk/tanstack-react-start";
 import { Link } from "@tanstack/react-router";
-import {
-	ArrowLeftIcon,
-	MessageCircleIcon,
-	UserRoundPlusIcon,
-} from "lucide-react";
+import { ArrowLeftIcon, MessageCircleIcon } from "lucide-react";
 import { useState } from "react";
 import { selectCartItems, useCartStore } from "#/lib/cart-store";
 import { formatPriceCents } from "#/lib/format";
 import { emptyProductSearch } from "#/lib/product-search";
-import { createWhatsAppOrderUrl } from "#/lib/whatsapp";
+import { CheckoutForm } from "./checkout-form";
 import { Button } from "./ui/button";
 import { Card, CardContent } from "./ui/card";
 import { Separator } from "./ui/separator";
-import { WhatsAppIcon } from "./whatsapp-icon";
 
 export interface CartSummaryProps {
 	itemCount: number;
@@ -24,19 +18,14 @@ export function CartSummary({ itemCount, totalCents }: CartSummaryProps) {
 	const clearCart = useCartStore((state) => state.clearCart);
 	const items = useCartStore(selectCartItems);
 	const [confirmClear, setConfirmClear] = useState(false);
-	const { isLoaded, isSignedIn } = useAuth();
-	const clerk = useClerk();
-	const whatsappUrl = createWhatsAppOrderUrl(items);
 	const hasItems = items.length > 0 && itemCount > 0;
-	const canBuy = hasItems && isLoaded && isSignedIn;
-	const isSignedOut = isLoaded && !isSignedIn;
 
 	return (
 		<aside
 			aria-labelledby="cart-summary-title"
 			className="lg:sticky lg:top-28 lg:self-start"
 		>
-			<Card className="gap-0 rounded-3xl border-border/70 bg-card p-6 shadow-none">
+			<Card className="gap-0 rounded-3xl border-border/70 bg-card p-6 shadow-card">
 				<CardContent className="flex flex-col gap-5 p-0">
 					<h2
 						id="cart-summary-title"
@@ -48,11 +37,13 @@ export function CartSummary({ itemCount, totalCents }: CartSummaryProps) {
 					<dl className="flex flex-col gap-3 text-sm">
 						<div className="flex items-center justify-between gap-4">
 							<dt className="text-muted-foreground">Artículos</dt>
-							<dd className="font-semibold text-foreground">{itemCount}</dd>
+							<dd className="font-semibold text-foreground tabular-nums">
+								{itemCount}
+							</dd>
 						</div>
 						<div className="flex items-center justify-between gap-4">
 							<dt className="text-muted-foreground">Subtotal</dt>
-							<dd className="font-semibold text-foreground">
+							<dd className="font-semibold text-foreground tabular-nums">
 								{formatPriceCents(totalCents)}
 							</dd>
 						</div>
@@ -68,56 +59,18 @@ export function CartSummary({ itemCount, totalCents }: CartSummaryProps) {
 						<span className="font-display text-lg font-bold text-foreground">
 							Total
 						</span>
-						<span className="font-display text-3xl font-bold tracking-[-0.02em] text-foreground">
+						<span className="font-display text-3xl font-bold tracking-[-0.02em] text-foreground tabular-nums">
 							{formatPriceCents(totalCents)}
 						</span>
 					</div>
 
 					<p className="text-sm leading-6 text-muted-foreground">
-						{!hasItems
-							? "Añade productos al carrito para poder comprar."
-							: isSignedOut
-								? "Regístrate o inicia sesión para enviar tu pedido por WhatsApp."
-								: "Se abrirá WhatsApp con el resumen de tu pedido listo para enviar."}
+						{hasItems
+							? "Completa tus datos y se abrirá WhatsApp con tu pedido listo para enviar."
+							: "Añade productos al carrito para poder comprar."}
 					</p>
 
-					{canBuy ? (
-						<Button
-							asChild
-							variant="accent"
-							size="xl"
-							className="w-full font-semibold"
-						>
-							<a href={whatsappUrl} target="_blank" rel="noopener noreferrer">
-								<WhatsAppIcon data-icon="inline-start" className="size-4" />
-								Comprar por WhatsApp
-							</a>
-						</Button>
-					) : (
-						<Button
-							type="button"
-							variant="accent"
-							size="xl"
-							className="w-full font-semibold"
-							disabled={!hasItems || !isLoaded}
-							onClick={() => clerk.openSignUp()}
-						>
-							{isSignedOut ? (
-								<>
-									<UserRoundPlusIcon
-										data-icon="inline-start"
-										aria-hidden="true"
-									/>
-									Regístrate para comprar
-								</>
-							) : (
-								<>
-									<WhatsAppIcon data-icon="inline-start" className="size-4" />
-									Comprar por WhatsApp
-								</>
-							)}
-						</Button>
-					)}
+					<CheckoutForm disabled={!hasItems} />
 
 					<Button
 						asChild
